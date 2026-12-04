@@ -1,0 +1,17 @@
+{
+  "name": "RiseOn.Auth.Editor",
+  "rootNamespace": "RiseOn.Auth.Editor",
+  "references": [
+    "RiseOn.Auth",
+    "RiseOn.Utils.Editor",
+    "RiseOn.Bootstrapper",
+    "Google.Play.Games",
+    "Google.Play.Games.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "RiseOn.Auth.GameKit.Editor",
+  "rootNamespace": "RiseOn.Auth.GameKit.Editor",
+  "references": [
+    "RiseOn.Auth.Editor",
+    "Apple.Core.Editor",
+    "Apple.GameKit.Editor",
+    "RiseOn.Utils.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR",
+    "AUTH_SUPPORT_GAMEKIT",
+    "AUTH_SUPPORT_APPLE_CORE",
+    "UNITY_EDITOR_OSX",
+    "UNITY_IOS"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.apple.unityplugin.gamekit",
+      "expression": "[4.1.0,4.2.0)",
+      "define": "AUTH_SUPPORT_GAMEKIT"
+    },
+    {
+      "name": "com.apple.unityplugin.core",
+      "expression": "[3.3.0,3.4.0)",
+      "define": "AUTH_SUPPORT_APPLE_CORE"
+    }
+  ]
+}

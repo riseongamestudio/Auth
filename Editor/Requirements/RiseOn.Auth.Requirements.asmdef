@@ -1,0 +1,11 @@
+{
+  "name": "RiseOn.Auth.Requirements",
+  "rootNamespace": "RiseOn.Auth.Requirements",
+  "references": [],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [],
+  "noEngineReferences": true,
+  "autoReferenced": false
+}

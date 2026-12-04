@@ -1,0 +1,103 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using RiseOn.Bootstrapper;
+using UnityEngine;
+
+namespace RiseOn.Auth {
+    public static class AuthSdk {
+        private static AuthSession session;
+        private static AuthHost host;
+        internal static long NextGeneration(long floor = 0) { generation = Math.Max(generation, floor) + 1; return generation; }
+        private static readonly List<Subscription> subscriptions = new();
+        private static long generation;
+        private static AuthState initial = AuthState.Initial();
+        internal static readonly AuthBootStep boot = new();
+        public static BootStep Boot => boot;
+        public static AuthState State => session?.State ?? initial;
+        internal static Func<IAuthPlatform> editorPlatform;
+        internal static Func<IAuthPlatform> gameKitPlatform;
+        internal static Action editorStarted;
+        internal static Action editorStopped;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void Reset() {
+            session = null; host = null; subscriptions.Clear(); initial = AuthState.Initial(NextGeneration()); AuthSettings.ResetCache();
+        }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
+        private static void Capture() { AuthThread.Capture(); }
+        public static IDisposable ObserveState(Action<AuthState> callback) {
+            return AuthThread.Call<IDisposable>(() => {
+                var subscription = new Subscription(callback);
+                subscriptions.Add(subscription);
+                if (session != null) subscription.Attach(session); else subscription.Deliver(initial);
+                return subscription;
+            });
+        }
+        public static Task<Result<AuthState>> ConnectAsync(CancellationToken token = default) { return Connect(true, token); }
+        internal static Task<Result<AuthState>> Connect(bool manual, CancellationToken token) {
+            return AuthThread.Run(() => {
+                if (token.IsCancellationRequested) return Task.FromResult(Result<AuthState>.Failure(new AuthError(AuthCode.Canceled, "Connect", State.Platform, "The waiter was canceled.")));
+                if (session == null) {
+                    session = new AuthSession(CreatePlatform(), generation);
+                    var owner = new GameObject("RiseOn Auth"); UnityEngine.Object.DontDestroyOnLoad(owner); host = owner.AddComponent<AuthHost>();
+                    foreach (var observer in subscriptions.ToArray()) observer.Attach(session);
+                    if (Application.isEditor) editorStarted?.Invoke();
+                }
+                return AuthThread.Wait(session.Connect(manual), token, State.Platform, "Connect");
+            });
+
+            static IAuthPlatform CreatePlatform() {
+                switch (Application.platform) {
+                    case RuntimePlatform.WindowsEditor: case RuntimePlatform.OSXEditor: case RuntimePlatform.LinuxEditor:
+                        return editorPlatform?.Invoke() ?? throw new InvalidOperationException("Select an Auth Editor simulation profile.");
+                    case RuntimePlatform.Android:
+#if UNITY_ANDROID
+                        return new AndroidAuth();
+#else
+                        throw new InvalidOperationException("The Android adapter is not compiled.");
+#endif
+                    case RuntimePlatform.IPhonePlayer:
+#if UNITY_IOS
+                        return gameKitPlatform?.Invoke() ?? throw new InvalidOperationException("Install Apple GameKit 4.1.0 and Core 3.3.0 before building iOS. See the Auth installation instructions.");
+#else
+                        throw new InvalidOperationException("The GameKit adapter is not compiled.");
+#endif
+                    default: return new UnsupportedPlatform();
+                }
+            }
+        }
+        /// <summary>Consumer adapters await this immediately before a service operation; it reads native identity without sign-in UI.</summary>
+        public static Task<Result<AuthState>> ValidateSessionAsync(long sessionGeneration, CancellationToken token = default) {
+            return AuthThread.Run(() => session == null
+                ? Task.FromResult(Result<AuthState>.Failure(new AuthError(AuthCode.NotStarted, "ValidateSession", State.Platform, "Run AuthSdk.Boot first.")))
+                : AuthThread.Wait(session.ValidateAsync(sessionGeneration), token, State.Platform, "ValidateSession"));
+        }
+        internal static Task<Result<AuthPhoto>> LoadPhotoAsync(AuthPlayer player, CancellationToken token) {
+            return AuthThread.Run(() => {
+                if (token.IsCancellationRequested) return Task.FromResult(Result<AuthPhoto>.Failure(new AuthError(AuthCode.Canceled, "LoadPhoto", player.Platform, "The waiter was canceled.")));
+                return session == null ? Task.FromResult(Result<AuthPhoto>.Failure(new AuthError(AuthCode.StaleSession, "LoadPhoto", player.Platform, "This session has ended."))) : AuthThread.Wait(session.LoadPhoto(player), token, player.Platform, "LoadPhoto");
+            });
+        }
+        internal static void Resume() { if (session != null) _ = session.RefreshAsync(); }
+        internal static void Destroyed(AuthHost owner) { if (host == owner) Shutdown(); }
+        internal static void Shutdown() {
+            if (Application.isEditor) editorStopped?.Invoke();
+            session?.Dispose(); session = null;
+            var owner = host; host = null;
+            if (owner != null) { if (Application.isPlaying) UnityEngine.Object.Destroy(owner.gameObject); else UnityEngine.Object.DestroyImmediate(owner.gameObject); }
+            foreach (var observer in subscriptions.ToArray()) observer.Dispose(); subscriptions.Clear();
+            initial = AuthState.Initial(NextGeneration()); AuthSettings.Release();
+        }
+        private sealed class Subscription : IDisposable {
+            private readonly Action<AuthState> callback;
+            private IDisposable attached;
+            private bool disposed;
+            private AuthState delivered;
+            internal Subscription(Action<AuthState> callback) { this.callback = callback ?? throw new ArgumentNullException(nameof(callback)); }
+            internal void Attach(AuthSession value) { if (!disposed) attached = value.Observe(Deliver); }
+            internal void Deliver(AuthState state) { if (!disposed && (delivered == null || delivered.Version != state.Version || delivered.Generation != state.Generation || delivered.Status != state.Status || delivered.Platform != state.Platform)) { delivered = state; try { callback(state); } catch (Exception error) { UnityEngine.Debug.LogException(error); } } }
+            public void Dispose() { AuthThread.Post(() => { disposed = true; attached?.Dispose(); subscriptions.Remove(this); }); }
+        }
+    }
+}

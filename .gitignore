@@ -1,0 +1,12 @@
+.DS_Store
+.riseon-state/
+.riseon-cache/
+**/bin/
+**/obj/
+__pycache__/
+/tools.meta
+/tools/**/*.meta
+/Generator~.meta
+/riseon-pack.json.meta
+/riseon-tooling.json.meta
+/CONTRIBUTING.md.meta

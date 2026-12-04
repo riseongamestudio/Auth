@@ -1,0 +1,132 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace RiseOn.Auth {
+    internal sealed class AuthSession : IDisposable {
+        private readonly IAuthPlatform adapter;
+        private readonly List<Observer> observers = new();
+        private readonly TaskCompletionSource<bool> stopped = new();
+        private TaskCompletionSource<Result<AuthState>> pending;
+        private Task refreshing;
+        private long attempt;
+        private bool disposed;
+        internal AuthState State { get; private set; }
+        internal AuthSession(IAuthPlatform adapter, long generation = 0) {
+            this.adapter = adapter; State = AuthState.Initial(generation);
+            adapter.Changed += Changed;
+        }
+        internal IDisposable Observe(Action<AuthState> callback) {
+            var observer = new Observer(callback, () => observers.RemoveAll(item => item.Disposed));
+            observers.Add(observer); observer.Deliver(State); return observer;
+        }
+        internal Task<Result<AuthState>> Connect(bool manual) {
+            if (disposed) return Task.FromResult(Result<AuthState>.Failure(Error(AuthCode.StaleSession, "Connect")));
+            if (pending != null) return pending.Task;
+            var completion = new TaskCompletionSource<Result<AuthState>>();
+            pending = completion;
+            _ = Start(this, manual, completion);
+            return completion.Task;
+
+            static async Task Start(AuthSession context, bool manual, TaskCompletionSource<Result<AuthState>> completion) {
+                if (context.State.Status is AuthStatus.SignedIn) {
+                    await context.RefreshAsync();
+                    if (context.disposed || context.pending != completion) return;
+                    if (context.State.Status is AuthStatus.SignedIn) { context.pending = null; completion.TrySetResult(context.Outcome()); return; }
+                }
+                var stamp = ++context.attempt;
+                context.Publish(AuthStatus.Connecting, null, null);
+                if (context.disposed || stamp != context.attempt) return;
+                try { context.adapter.Connect(manual, value => AuthThread.Post(() => context.Complete(stamp, value))); }
+                catch (Exception error) { context.Complete(stamp, context.Fault(error, "Connect")); }
+            }
+        }
+        private void Complete(long stamp, NativeState native) {
+            if (disposed || stamp != attempt || pending == null) return;
+            var completion = pending; pending = null;
+            var state = Apply(native); completion.TrySetResult(Outcome(state));
+        }
+        private void Changed(NativeState native) {
+            AuthThread.Post(() => {
+                if (disposed) return;
+                ++attempt;
+                var completion = pending; pending = null;
+                var state = Apply(native); completion?.TrySetResult(Outcome(state));
+            });
+        }
+        internal Task RefreshAsync() {
+            if (disposed || State.Status is AuthStatus.NotStarted or AuthStatus.Connecting) return Task.CompletedTask;
+            return refreshing ??= Refresh(this);
+
+            static async Task Refresh(AuthSession context) {
+                // Yield once so a synchronous native read cannot leave a completed task cached forever.
+                await Task.Yield();
+                var stamp = context.attempt;
+                if (context.disposed) { context.refreshing = null; return; }
+                try {
+                    var read = context.adapter.Refresh();
+                    if (await Task.WhenAny(read, context.stopped.Task) != read) return;
+                    var native = await read;
+                    if (!context.disposed && stamp == context.attempt) context.Apply(native);
+                } catch (Exception error) { if (!context.disposed && stamp == context.attempt) context.Apply(context.Fault(error, "ReadState")); }
+                finally { context.refreshing = null; }
+            }
+        }
+        internal async Task<Result<AuthState>> ValidateAsync(long generation) {
+            await RefreshAsync();
+            if (disposed || State.Generation != generation) return Result<AuthState>.Failure(Error(AuthCode.StaleSession, "ValidateSession"));
+            if (State.Status is not AuthStatus.SignedIn) return Result<AuthState>.Failure(State.Error ?? Error(AuthCode.NotStarted, "ValidateSession"));
+            return Result<AuthState>.Success(State);
+        }
+        internal async Task<Result<AuthPhoto>> LoadPhoto(AuthPlayer player) {
+            if (player.Platform != adapter.Platform) return Result<AuthPhoto>.Failure(Error(AuthCode.InvalidPlayer, "LoadPhoto"));
+            var valid = await ValidateAsync(player.Generation);
+            if (!valid.Succeeded) return Result<AuthPhoto>.Failure(valid.Error);
+            Result<AuthPhoto> result;
+            try {
+                var operation = player.photo != null ? player.photo() : adapter.LoadPhoto(player);
+                if (await Task.WhenAny(operation, stopped.Task) != operation) return Result<AuthPhoto>.Failure(Error(AuthCode.StaleSession, "LoadPhoto"));
+                result = await operation;
+            } catch (Exception error) { result = Result<AuthPhoto>.Failure(Fault(error, "LoadPhoto").error); }
+            valid = await ValidateAsync(player.Generation);
+            return valid.Succeeded ? result : Result<AuthPhoto>.Failure(valid.Error);
+        }
+        private AuthState Apply(NativeState native) {
+            if (native == null || (native.id != null && string.IsNullOrWhiteSpace(native.id))) native = new(error: Error(AuthCode.Configuration, "NativeState"));
+            var status = native.error?.Code is AuthCode.Configuration ? AuthStatus.Failed : native.id != null ? AuthStatus.SignedIn : AuthStatus.LocalOnly;
+            var generation = State.Generation;
+            if (State.Self?.Id != native.id || (State.Status is AuthStatus.SignedIn && status is not AuthStatus.SignedIn)) generation = AuthSdk.NextGeneration(generation);
+            var player = native.id == null ? null : new AuthPlayer(adapter.Platform, native.id, native.name, generation, native.photo);
+            return Publish(status, player, native.error, generation);
+        }
+        private AuthState Publish(AuthStatus status, AuthPlayer self, AuthError error, long? generation = null) {
+            if (State.Status == status && State.Platform == adapter.Platform && State.Self?.Id == self?.Id && State.Self?.DisplayName == self?.DisplayName && (State.Error == null ? error == null : State.Error.Same(error))) return State;
+            State = new(status, adapter.Platform, self, error, generation ?? State.Generation, State.Version + 1);
+            var snapshot = State;
+            foreach (var observer in observers.ToArray()) observer.Deliver(snapshot);
+            return snapshot;
+        }
+        private Result<AuthState> Outcome(AuthState state = null) { state ??= State; return state.Status is AuthStatus.Failed ? Result<AuthState>.Failure(state.Error) : Result<AuthState>.Success(state); }
+        private AuthError Error(AuthCode code, string operation) { return new(code, operation, adapter.Platform, code.ToString()); }
+        private NativeState Fault(Exception error, string operation) { return new(error: new(AuthCode.Configuration, operation, adapter.Platform, error.Message, error.GetType().FullName)); }
+        public void Dispose() {
+            if (disposed) return;
+            disposed = true; ++attempt; adapter.Changed -= Changed; adapter.Dispose(); stopped.TrySetResult(true);
+            pending?.TrySetResult(Result<AuthState>.Failure(Error(AuthCode.StaleSession, "Shutdown"))); pending = null;
+            foreach (var observer in observers.ToArray()) observer.Dispose(); observers.Clear();
+        }
+        private sealed class Observer : IDisposable {
+            private readonly Action<AuthState> callback;
+            private readonly Action remove;
+            private long version = -1;
+            internal bool Disposed { get; private set; }
+            internal Observer(Action<AuthState> callback, Action remove) { this.callback = callback ?? throw new ArgumentNullException(nameof(callback)); this.remove = remove; }
+            internal void Deliver(AuthState value) {
+                if (Disposed || value.Version <= version) return;
+                version = value.Version;
+                try { callback(value); } catch (Exception error) { UnityEngine.Debug.LogException(error); }
+            }
+            public void Dispose() { Disposed = true; remove(); }
+        }
+    }
+}

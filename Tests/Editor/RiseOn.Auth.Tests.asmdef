@@ -1,0 +1,19 @@
+{
+  "name": "RiseOn.Auth.Tests",
+  "rootNamespace": "RiseOn.Auth.Tests",
+  "references": [
+    "RiseOn.Auth",
+    "RiseOn.Auth.Editor",
+    "RiseOn.Bootstrapper",
+    "RiseOn.Utils.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

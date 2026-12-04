@@ -1,0 +1,3 @@
+-keep class com.riseon.auth.AuthBridge { *; }
+-keep interface com.riseon.auth.AuthBridge$Callback { *; }
+-keep interface com.riseon.auth.AuthBridge$PhotoCallback { *; }

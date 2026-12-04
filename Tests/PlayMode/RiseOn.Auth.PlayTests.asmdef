@@ -1,0 +1,17 @@
+{
+  "name": "RiseOn.Auth.PlayTests",
+  "rootNamespace": "RiseOn.Auth.PlayTests",
+  "references": [
+    "RiseOn.Auth",
+    "RiseOn.Bootstrapper",
+    "RiseOn.Auth.Editor"
+  ],
+  "includePlatforms": [],
+  "defineConstraints": [
+    "ODIN_INSPECTOR",
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

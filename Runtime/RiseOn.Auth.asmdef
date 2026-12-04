@@ -1,0 +1,12 @@
+{
+  "name": "RiseOn.Auth",
+  "rootNamespace": "RiseOn.Auth",
+  "references": [
+    "RiseOn.Bootstrapper",
+    "Google.Play.Games"
+  ],
+  "includePlatforms": [],
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ]
+}
