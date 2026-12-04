@@ -7,5 +7,16 @@
       "path": ".",
       "namespace": "RiseOn.Auth"
     }
-  ]
+  ],
+  "registries": {
+    "com.riseon": "https://upm.riseongamestudio.com",
+    "com.google.firebase": "https://upm.riseongamestudio.com",
+    "appsflyer-unity-plugin": "https://upm.riseongamestudio.com",
+    "com.google": "https://package.openupm.com",
+    "com.cysharp": "https://package.openupm.com",
+    "com.annulusgames": "https://package.openupm.com",
+    "com.applovin": "https://unity.packages.applovin.com",
+    "com.unity": "https://packages.unity.com",
+    "com.google.play.games": "https://upm.riseongamestudio.com"
+  }
 }

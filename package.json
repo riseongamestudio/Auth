@@ -8,9 +8,9 @@
     "name": "RiseOn"
   },
   "dependencies": {
-    "com.riseon.bootstrapper": "file:D:/Unity/Projects/Bootstrapper",
-    "com.riseon.debug": "file:D:/Unity/Projects/Debug",
-    "com.riseon.utils": "file:D:/Unity/Projects/Utils/Core",
+    "com.riseon.bootstrapper": "1.0.0",
+    "com.riseon.debug": "1.0.0",
+    "com.riseon.utils": "4.1.0",
     "com.google.play.games": "2.3.0",
     "com.unity.modules.uielements": "1.0.0",
     "com.unity.modules.unitywebrequesttexture": "1.0.0",
@@ -20,5 +20,6 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/riseongamestudio/Auth.git"
-  }
+  },
+  "documentationUrl": "https://github.com/riseongamestudio/Auth/blob/v1.0.0/README.md"
 }

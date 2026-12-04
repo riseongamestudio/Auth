@@ -18,10 +18,10 @@ Dev dùng `com.riseon.auth` để kết nối Google Play Games v2 trên Android
 |---|---|---|
 | Unity 6000.3 | Dev cài bằng Unity Hub; kiểm phát triển trên 6000.3.19f1 | Editor và Player Android/iOS |
 | [Odin Inspector](https://odininspector.com) | Dev cài tay từ Asset Store bằng license hợp lệ, bật `ODIN_INSPECTOR` | Công cụ Editor dùng Utils; mọi assembly RiseOn đều có gate Odin |
-| `com.riseon.bootstrapper` | Checkout local `file:D:/Unity/Projects/Bootstrapper` | Một BootStep và metadata sinh bởi generator Bootstrapper |
-| `com.riseon.debug` | Checkout local `file:D:/Unity/Projects/Debug` | Dev xem trạng thái và gọi Connect có chủ đích |
-| `com.riseon.utils` | Checkout local `file:D:/Unity/Projects/Utils/Core` | Section, lựa chọn, thông báo và lưu settings |
-| `com.google.play.games` 2.3.0 | Dev chuẩn bị UPM từ unitypackage chính chủ hoặc mirror đã kiểm | Play Games v2; UPM tự resolve một EDM4U 1.2.182 qua OpenUPM |
+| `com.riseon.bootstrapper` 1.0.0 | Registry RiseOn | Một BootStep và metadata sinh bởi generator Bootstrapper |
+| `com.riseon.debug` 1.0.0 | Registry RiseOn | Dev xem trạng thái và gọi Connect có chủ đích |
+| `com.riseon.utils` 4.1.0 | Registry RiseOn | Section, lựa chọn, thông báo và lưu settings |
+| `com.google.play.games` 2.3.0 | Registry RiseOn, mirror từ unitypackage chính chủ | Play Games v2; UPM tự resolve một EDM4U 1.2.182 qua OpenUPM |
 | `com.apple.unityplugin.gamekit` 4.1.0 | Dev iOS cài rõ ràng trên Mac từ Apple release 27.0 hoặc mirror đã kiểm; không tự kéo theo Auth | Game Center và ảnh người chơi trên iOS |
 | `com.apple.unityplugin.core` 3.3.0 | Dev iOS cài cùng GameKit trên Mac từ release 27.0 | Native interop và Apple Build Settings cho iOS |
 | `com.unity.modules.uielements` 1.0.0 | Module có sẵn của Unity | Điều khiển mô phỏng Editor |
@@ -35,7 +35,7 @@ Dev Windows dùng dependency mặc định của Auth để phát triển Androi
 
 ## Cài đặt
 
-Dev đang phát triển dùng checkout local dưới đây. Checkout này có dependency RiseOn `file:`; người phát hành phải thay bằng version đã phục vụ trước khi phát hành. Dev ghi đè đường dẫn local theo máy của mình trong manifest project.
+Dev cài Auth 1.0.0 và các dependency đã phục vụ qua registry RiseOn theo manifest dưới đây.
 
 <!-- riseon:self-install -->
 ```json
@@ -53,13 +53,13 @@ Dev đang phát triển dùng checkout local dưới đây. Checkout này có de
     }
   ],
   "dependencies": {
-    "com.riseon.auth": "file:D:/Unity/Projects/Auth"
+    "com.riseon.auth": "1.0.0"
   }
 }
 ```
 <!-- /riseon:self-install -->
 
-Dev chỉ dùng scope vendor RiseOn khi mirror tương ứng đã phục vụ đúng version. Nếu chưa có mirror, dev ghi đè Google bằng `file:` hoặc tarball đã kiểm. Dev iOS cài thêm Apple GameKit/Core trong manifest project trên Mac bằng version đã phục vụ hoặc tarball đã build có provenance; project Windows không thêm Apple. Scope `com.google.play.games` cụ thể giữ EDM4U ở OpenUPM; dev không chuyển cả `com.google` sang registry RiseOn và không import thêm EDM4U DLL.
+Dev lấy Play Games 2.3.0 từ [GooglePlayGamesMirror](https://github.com/riseongamestudio/GooglePlayGamesMirror), giữ source, GUID, license và notice chính chủ. Dev iOS cài thêm Apple GameKit/Core trong manifest project trên Mac bằng version đã phục vụ hoặc tarball đã build có provenance; project Windows không thêm Apple. Scope `com.google.play.games` cụ thể giữ EDM4U ở OpenUPM; dev không chuyển cả `com.google` sang registry RiseOn và không import thêm EDM4U DLL.
 
 Dev tạo UPM Google bằng cách khôi phục package con `Assets/GooglePlayGames/com.google.play.games` từ unitypackage 2.3.0, giữ metadata, license và notice. Dev Apple dùng build script chính chủ `python3 build.py -p Core GameKit`, giữ native libraries trong tarball; source C# chưa build không đủ để chạy iOS. Hướng dẫn vendor: [Google](https://github.com/playgameservices/play-games-plugin-for-unity), [Apple](https://github.com/apple/unityplugins/tree/27.0).
 
@@ -72,7 +72,7 @@ Dev iOS thêm hai entry sau vào `dependencies` của project trên Mac khi regi
 }
 ```
 
-Dev dùng Git URL `https://github.com/riseongamestudio/Auth.git` khi repository và dependency đã sẵn sàng; dependencies của Git package vẫn lấy từ manifest/registry. Dev dùng thư mục local bằng `"com.riseon.auth": "file:D:/path/to/Auth"`.
+Dev dùng Git URL `https://github.com/riseongamestudio/Auth.git`; dependencies của Git package vẫn lấy từ manifest/registry. Dev dùng thư mục local bằng `"com.riseon.auth": "file:D:/path/to/Auth"`.
 
 ## Tổng quan
 
@@ -122,7 +122,7 @@ Dev dùng Debug **Auth / Status** để đọc status/native error và **Auth / 
 | Session | Dev adapter xác nhận generation trước operation | [Session](Runtime/Session/README.md) |
 | AuthPlayer | Game dùng ID/tên nullable/ảnh managed | [Players](Runtime/Players/README.md) |
 | Settings và simulation | Dev setup vendor và thử scenario Editor | [Editor](Editor/README.md) |
-| ROAU001 | Dev tránh bypass auth/player API đã bọc | [Analyzer](Generator~/README.md) |
+| ROAU001 | Dev tránh bypass auth/player API đã bọc | [Analyzer](https://github.com/riseongamestudio/Auth/blob/v1.0.0/Generator~/README.md) |
 
 ## Lịch sử thay đổi
 
