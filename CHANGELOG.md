@@ -4,7 +4,9 @@ Dev dùng package đọc tài liệu này theo [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
-Version đề xuất cho người phát hành: **2.0.0** (major, đổi tên public result).
+## [2.0.0] - 2026-12-06
+
+Người nâng từ 1.0.0 đổi tên public result theo hướng dẫn bên dưới (major 2.0.0).
 
 ### Thay đổi
 
@@ -19,7 +21,7 @@ Version đề xuất cho người phát hành: **2.0.0** (major, đổi tên pub
 - Game dùng `Succeeded`, `Value`, `Error` cho kết quả và `VendorDomain`/`VendorCode` cho metadata lỗi native; game có thể using cả ba namespace social mà không cần alias.
 - Dev chọn tab trong dock mô phỏng chung, cuộn vùng điều khiển khi hẹp và bấm Bring controls forward để nâng dock; dev vẫn cấu hình Overlay order của pack.
 - Dev chạy startup qua BootStep; API trước startup trả lỗi rõ. Game trên desktop/WebGL nhận Unsupported, Boot báo NotApplicable và không gọi SDK native.
-- Dev cài Bootstrapper 3.0.0, Debug 3.0.0 và Utils 5.1.1; người phát hành chờ Debug 3.0.0 cùng đợt được served.
+- Dev cài Bootstrapper 3.0.0, Debug 3.0.0 và Utils 5.1.1.
 - Dev dùng ROAU001 cho session và ROAU002 cho managed player; dev tách pragma/severity cho từng ID. Game chỉ dùng ConnectAsync để retry sau AuthSdk.Boot.
 - Dev chuyển `Assets/Resources/RiseOnAuthSettings.asset` sang `Assets/RiseOn/Auth/Resources/RiseOnAuthSettings.asset` bằng Project window và giữ `.meta`; tool không tự chuyển asset.
 

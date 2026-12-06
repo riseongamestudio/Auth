@@ -18,10 +18,10 @@ Dev dùng `com.riseon.auth` để kết nối Google Play Games v2 trên Android
 |---|---|---|---|
 | Unity | 6000.3 | Unity Hub | Editor, Android, iOS; desktop trả Unsupported |
 | Odin Inspector | License của project | Asset Store, bật `ODIN_INSPECTOR` | Gate mọi assembly và controls Editor |
-| `com.riseon.bootstrapper` | 3.0.0 | Registry RiseOn; file: khi chờ bản cùng đợt | BootStep và thứ tự khởi động |
-| `com.riseon.debug` | 3.0.0 | Registry RiseOn; file: khi chờ bản cùng đợt | Menu kiểm cho dev |
-| `com.riseon.utils` | 5.1.1 | Registry RiseOn; file: khi chờ bản cùng đợt | Controls Editor và CodeRename |
-| `com.google.play.games` | 2.3.0 | Registry RiseOn; file: khi chờ bản cùng đợt | Play Games v2 trên Android |
+| `com.riseon.bootstrapper` | 3.0.0 | Registry RiseOn | BootStep và thứ tự khởi động |
+| `com.riseon.debug` | 3.0.0 | Registry RiseOn | Menu kiểm cho dev |
+| `com.riseon.utils` | 5.1.1 | Registry RiseOn | Controls Editor và CodeRename |
+| `com.google.play.games` | 2.3.0 | Registry RiseOn | Play Games v2 trên Android |
 | `com.unity.modules.uielements` | 1.0.0 | Module Unity | Module runtime của pack |
 | `com.unity.modules.unitywebrequesttexture` | 1.0.0 | Module Unity | Module runtime của pack |
 | `com.unity.modules.imageconversion` | 1.0.0 | Module Unity | Module runtime của pack |
@@ -53,7 +53,7 @@ Dev cài Auth và các dependency đã phục vụ qua registry RiseOn theo mani
     }
   ],
   "dependencies": {
-    "com.riseon.auth": "1.0.0"
+    "com.riseon.auth": "2.0.0"
   }
 }
 ```
@@ -76,7 +76,7 @@ Dev dùng Git URL `https://github.com/riseongamestudio/Auth.git`; dependencies c
 
 ## Tổng quan
 
-Dev dùng checkout này với API Auth 2.0.0 đề xuất trong CHANGELOG [Unreleased]; dev trỏ `file:` tới cả ba pack social và Debug cùng đợt cho tới khi các dependency đó được served. Người phát hành giữ version package hiện tại cho tới bước release.
+Dev cài Auth 2.0.0 và các dependency bằng version registry trong package.json. Dev nâng từ 1.0.0 đọc cách đổi public result và đường dẫn asset trong CHANGELOG.
 
 Game đọc `AuthResult<T>.Succeeded`, `Value`, `Error`; game đọc lỗi native bằng `Code`, `Operation`, `Platform`, `Message`, `VendorDomain`, `VendorCode`.
 
@@ -131,7 +131,7 @@ Dev dùng Debug **Show session status** để đọc status/native error và **C
 | Session | Dev adapter xác nhận generation trước operation | [Session](Runtime/Session/README.md) |
 | AuthPlayer | Game dùng ID/tên nullable/ảnh managed | [Players](Runtime/Players/README.md) |
 | Settings và simulation | Dev setup vendor và thử scenario Editor | [Editor](Editor/README.md) |
-| ROAU001 / ROAU002 | Dev tránh bypass session / managed-player API tương ứng | [Analyzer](https://github.com/riseongamestudio/Auth/blob/v1.0.0/Generator~/README.md) |
+| ROAU001 / ROAU002 | Dev tránh bypass session / managed-player API tương ứng | [Analyzer](https://github.com/riseongamestudio/Auth/blob/v2.0.0/Generator~/README.md) |
 
 ## Lịch sử thay đổi
 
