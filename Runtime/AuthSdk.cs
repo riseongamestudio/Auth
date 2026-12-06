@@ -34,10 +34,11 @@ namespace RiseOn.Auth {
                 return subscription;
             });
         }
-        public static Task<Result<AuthState>> ConnectAsync(CancellationToken token = default) { return Connect(true, token); }
-        internal static Task<Result<AuthState>> Connect(bool manual, CancellationToken token) {
+        public static Task<AuthResult<AuthState>> ConnectAsync(CancellationToken token = default) { return Connect(true, token); }
+        internal static Task<AuthResult<AuthState>> Connect(bool manual, CancellationToken token) {
             return AuthThread.Run(() => {
-                if (token.IsCancellationRequested) return Task.FromResult(Result<AuthState>.Failure(new AuthError(AuthCode.Canceled, "Connect", State.Platform, "The waiter was canceled.")));
+                if (token.IsCancellationRequested) return Task.FromResult(AuthResult<AuthState>.Failure(new AuthError(AuthCode.Canceled, "Connect", State.Platform, "The waiter was canceled.")));
+                if (session == null && manual) return Task.FromResult(AuthResult<AuthState>.Failure(new AuthError(AuthCode.NotStarted, "Connect", State.Platform, "Run AuthSdk.Boot first.")));
                 if (session == null) {
                     session = new AuthSession(CreatePlatform(), generation);
                     var owner = new GameObject("RiseOn Auth"); UnityEngine.Object.DontDestroyOnLoad(owner); host = owner.AddComponent<AuthHost>();
@@ -63,20 +64,20 @@ namespace RiseOn.Auth {
 #else
                         throw new InvalidOperationException("The GameKit adapter is not compiled.");
 #endif
-                    default: return new UnsupportedPlatform();
+                    default: UnityEngine.Debug.LogError("RiseOn Auth: this platform is unsupported; only Android and iOS have native authentication."); return new UnsupportedPlatform();
                 }
             }
         }
         /// <summary>Consumer adapters await this immediately before a service operation; it reads native identity without sign-in UI.</summary>
-        public static Task<Result<AuthState>> ValidateSessionAsync(long sessionGeneration, CancellationToken token = default) {
+        public static Task<AuthResult<AuthState>> ValidateSessionAsync(long sessionGeneration, CancellationToken token = default) {
             return AuthThread.Run(() => session == null
-                ? Task.FromResult(Result<AuthState>.Failure(new AuthError(AuthCode.NotStarted, "ValidateSession", State.Platform, "Run AuthSdk.Boot first.")))
+                ? Task.FromResult(AuthResult<AuthState>.Failure(new AuthError(AuthCode.NotStarted, "ValidateSession", State.Platform, "Run AuthSdk.Boot first.")))
                 : AuthThread.Wait(session.ValidateAsync(sessionGeneration), token, State.Platform, "ValidateSession"));
         }
-        internal static Task<Result<AuthPhoto>> LoadPhotoAsync(AuthPlayer player, CancellationToken token) {
+        internal static Task<AuthResult<AuthPhoto>> LoadPhotoAsync(AuthPlayer player, CancellationToken token) {
             return AuthThread.Run(() => {
-                if (token.IsCancellationRequested) return Task.FromResult(Result<AuthPhoto>.Failure(new AuthError(AuthCode.Canceled, "LoadPhoto", player.Platform, "The waiter was canceled.")));
-                return session == null ? Task.FromResult(Result<AuthPhoto>.Failure(new AuthError(AuthCode.StaleSession, "LoadPhoto", player.Platform, "This session has ended."))) : AuthThread.Wait(session.LoadPhoto(player), token, player.Platform, "LoadPhoto");
+                if (token.IsCancellationRequested) return Task.FromResult(AuthResult<AuthPhoto>.Failure(new AuthError(AuthCode.Canceled, "LoadPhoto", player.Platform, "The waiter was canceled.")));
+                return session == null ? Task.FromResult(AuthResult<AuthPhoto>.Failure(new AuthError(AuthCode.StaleSession, "LoadPhoto", player.Platform, "This session has ended."))) : AuthThread.Wait(session.LoadPhoto(player), token, player.Platform, "LoadPhoto");
             });
         }
         internal static void Resume() { if (session != null) _ = session.RefreshAsync(); }

@@ -50,32 +50,32 @@ namespace RiseOn.Auth {
                 AuthThread.Post(() => completed(state));
             }
         }
-        public async Task<Result<AuthPhoto>> LoadPhoto(AuthPlayer player) {
-            var loaded = new TaskCompletionSource<Result<string>>();
+        public async Task<AuthResult<AuthPhoto>> LoadPhoto(AuthPlayer player) {
+            var loaded = new TaskCompletionSource<AuthResult<string>>();
             using (var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
             using (var activity = unity.GetStatic<AndroidJavaObject>("currentActivity"))
             using (var bridge = new AndroidJavaClass("com.riseon.auth.AuthBridge"))
                 bridge.CallStatic("photo", activity, player.Id, new PhotoCallback(loaded));
             var photo = await loaded.Task;
-            if (!photo.Succeeded) return Result<AuthPhoto>.Failure(photo.Error);
-            if (string.IsNullOrEmpty(photo.Value)) return Result<AuthPhoto>.Success(null);
+            if (!photo.Succeeded) return AuthResult<AuthPhoto>.Failure(photo.Error);
+            if (string.IsNullOrEmpty(photo.Value)) return AuthResult<AuthPhoto>.Success(null);
             using var request = UnityWebRequestTexture.GetTexture(photo.Value);
             var operation = request.SendWebRequest();
             var completed = new TaskCompletionSource<bool>();
             operation.completed += _ => completed.TrySetResult(true);
             if (operation.isDone) completed.TrySetResult(true);
             await completed.Task;
-            if (request.result is not UnityWebRequest.Result.Success) return Result<AuthPhoto>.Failure(new(AuthCode.PhotoFailed, "LoadPhoto", Platform, request.error, "UnityWebRequest", request.responseCode.ToString()));
+            if (request.result is not UnityWebRequest.Result.Success) return AuthResult<AuthPhoto>.Failure(new(AuthCode.PhotoFailed, "LoadPhoto", Platform, request.error, "UnityWebRequest", request.responseCode.ToString()));
             var texture = DownloadHandlerTexture.GetContent(request);
-            try { return Result<AuthPhoto>.Success(texture == null ? null : new AuthPhoto(texture.EncodeToPNG())); }
+            try { return AuthResult<AuthPhoto>.Success(texture == null ? null : new AuthPhoto(texture.EncodeToPNG())); }
             finally { if (texture != null) UnityEngine.Object.Destroy(texture); }
         }
         private sealed class PhotoCallback : AndroidJavaProxy {
-            private readonly TaskCompletionSource<Result<string>> completed;
-            internal PhotoCallback(TaskCompletionSource<Result<string>> completed) : base("com.riseon.auth.AuthBridge$PhotoCallback") { this.completed = completed; }
+            private readonly TaskCompletionSource<AuthResult<string>> completed;
+            internal PhotoCallback(TaskCompletionSource<AuthResult<string>> completed) : base("com.riseon.auth.AuthBridge$PhotoCallback") { this.completed = completed; }
             [UnityEngine.Scripting.Preserve]
             public void complete(string url, string domain, string code, string message) {
-                var result = domain == null ? Result<string>.Success(url) : Result<string>.Failure(new(
+                var result = domain == null ? AuthResult<string>.Success(url) : AuthResult<string>.Failure(new(
                     code switch { "10" => AuthCode.Configuration, "16" or "Canceled" => AuthCode.Canceled, "InvalidPlayer" => AuthCode.InvalidPlayer, _ => AuthCode.PhotoFailed },
                     "LoadPhoto", AuthPlatform.Android, message, domain, code));
                 AuthThread.Post(() => completed.TrySetResult(result));

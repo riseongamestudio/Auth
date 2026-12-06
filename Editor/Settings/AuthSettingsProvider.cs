@@ -33,7 +33,7 @@ namespace RiseOn.Auth.Editor {
             SettingsIssue.Draw(issues);
             using (var section = Section.Foldout("Auth.Platform", "Platform setup", "Use the vendor's own project settings.")) {
                 if (section.Open) {
-                    EditorGUILayout.HelpBox("Auth connects automatically at boot. Only the platform provides sign-in UI. Profile suppression defers profile creation, not automatic sign-in, welcome UI, or Play Games history.", MessageType.Info);
+                    EditorGUILayout.HelpBox("Auth connects through AuthSdk.Boot. Only the platform provides sign-in UI. Profile suppression defers profile creation, not automatic sign-in, welcome UI, or Play Games history.", MessageType.Info);
                     if (GUILayout.Button("Open Google Play Games setup")) AuthValidation.OpenGoogle();
                     if (GUILayout.Button("Open Apple Build Settings")) AuthValidation.OpenApple();
                     if (GUILayout.Button("Check setup")) { issues.Clear(); issues.AddRange(AuthValidation.Issues(EditorUserBuildSettings.activeBuildTarget)); }
@@ -65,7 +65,7 @@ namespace RiseOn.Auth.Editor {
                     EditorGUI.BeginChangeCheck();
                     var order = EditorGUILayout.IntField(new GUIContent("Overlay order", "Native simulation range: 30000–32767."), fixture.sortingOrder);
                     if (EditorGUI.EndChangeCheck()) Change(fixture, () => fixture.sortingOrder = Mathf.Clamp(order, 30000, 32767));
-                    EditorGUILayout.HelpBox("Fixtures apply to the next session. Enter Play Mode, then run AuthSdk.Boot or ConnectAsync to show the simulation controls.", MessageType.Info);
+                    EditorGUILayout.HelpBox("Fixtures apply to the next session. Enter Play Mode and run AuthSdk.Boot to show the simulation controls. ConnectAsync retries an existing session.", MessageType.Info);
                     if (EditorApplication.isPlaying && GUILayout.Button("Reset simulated session")) AuthSimulation.Reset();
                 }
             }
@@ -74,8 +74,8 @@ namespace RiseOn.Auth.Editor {
             static void Change(AuthSimulationSettings fixture, Action action) { Undo.RecordObject(fixture, "Change Auth simulation"); action(); fixture.Store(); }
         }
         internal static void CreateAsset() {
-            const string folder = "Assets/Resources";
-            if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets", "Resources");
+            const string folder = "Assets/RiseOn/Auth/Resources";
+            System.IO.Directory.CreateDirectory(folder); AssetDatabase.Refresh();
             var settings = AuthSettings.Current;
             if (AssetDatabase.Contains(settings)) return;
             settings.hideFlags = HideFlags.None;

@@ -15,6 +15,7 @@ namespace RiseOn.Auth {
             try {
                 context?.Begin(AuthStage.Connect); context?.Indeterminate();
                 var result = await AuthSdk.Connect(false, token);
+                if (result.Error?.Code is AuthCode.Unsupported) return BootResult.NotApplicable("Auth supports Android and iOS only", postcondition: true);
                 if (!result.Succeeded) {
                     if (result.Error.Code is AuthCode.Canceled) return BootResult.Canceled("Auth waiter canceled");
                     return Failure(result.Error);

@@ -7,7 +7,7 @@ namespace RiseOn.Auth {
         private readonly IAuthPlatform adapter;
         private readonly List<Observer> observers = new();
         private readonly TaskCompletionSource<bool> stopped = new();
-        private TaskCompletionSource<Result<AuthState>> pending;
+        private TaskCompletionSource<AuthResult<AuthState>> pending;
         private Task refreshing;
         private long attempt;
         private bool disposed;
@@ -20,15 +20,15 @@ namespace RiseOn.Auth {
             var observer = new Observer(callback, () => observers.RemoveAll(item => item.Disposed));
             observers.Add(observer); observer.Deliver(State); return observer;
         }
-        internal Task<Result<AuthState>> Connect(bool manual) {
-            if (disposed) return Task.FromResult(Result<AuthState>.Failure(Error(AuthCode.StaleSession, "Connect")));
+        internal Task<AuthResult<AuthState>> Connect(bool manual) {
+            if (disposed) return Task.FromResult(AuthResult<AuthState>.Failure(Error(AuthCode.StaleSession, "Connect")));
             if (pending != null) return pending.Task;
-            var completion = new TaskCompletionSource<Result<AuthState>>();
+            var completion = new TaskCompletionSource<AuthResult<AuthState>>();
             pending = completion;
             _ = Start(this, manual, completion);
             return completion.Task;
 
-            static async Task Start(AuthSession context, bool manual, TaskCompletionSource<Result<AuthState>> completion) {
+            static async Task Start(AuthSession context, bool manual, TaskCompletionSource<AuthResult<AuthState>> completion) {
                 if (context.State.Status is AuthStatus.SignedIn) {
                     await context.RefreshAsync();
                     if (context.disposed || context.pending != completion) return;
@@ -72,24 +72,24 @@ namespace RiseOn.Auth {
                 finally { context.refreshing = null; }
             }
         }
-        internal async Task<Result<AuthState>> ValidateAsync(long generation) {
+        internal async Task<AuthResult<AuthState>> ValidateAsync(long generation) {
             await RefreshAsync();
-            if (disposed || State.Generation != generation) return Result<AuthState>.Failure(Error(AuthCode.StaleSession, "ValidateSession"));
-            if (State.Status is not AuthStatus.SignedIn) return Result<AuthState>.Failure(State.Error ?? Error(AuthCode.NotStarted, "ValidateSession"));
-            return Result<AuthState>.Success(State);
+            if (disposed || State.Generation != generation) return AuthResult<AuthState>.Failure(Error(AuthCode.StaleSession, "ValidateSession"));
+            if (State.Status is not AuthStatus.SignedIn) return AuthResult<AuthState>.Failure(State.Error ?? Error(AuthCode.NotStarted, "ValidateSession"));
+            return AuthResult<AuthState>.Success(State);
         }
-        internal async Task<Result<AuthPhoto>> LoadPhoto(AuthPlayer player) {
-            if (player.Platform != adapter.Platform) return Result<AuthPhoto>.Failure(Error(AuthCode.InvalidPlayer, "LoadPhoto"));
+        internal async Task<AuthResult<AuthPhoto>> LoadPhoto(AuthPlayer player) {
+            if (player.Platform != adapter.Platform) return AuthResult<AuthPhoto>.Failure(Error(AuthCode.InvalidPlayer, "LoadPhoto"));
             var valid = await ValidateAsync(player.Generation);
-            if (!valid.Succeeded) return Result<AuthPhoto>.Failure(valid.Error);
-            Result<AuthPhoto> result;
+            if (!valid.Succeeded) return AuthResult<AuthPhoto>.Failure(valid.Error);
+            AuthResult<AuthPhoto> result;
             try {
                 var operation = player.photo != null ? player.photo() : adapter.LoadPhoto(player);
-                if (await Task.WhenAny(operation, stopped.Task) != operation) return Result<AuthPhoto>.Failure(Error(AuthCode.StaleSession, "LoadPhoto"));
+                if (await Task.WhenAny(operation, stopped.Task) != operation) return AuthResult<AuthPhoto>.Failure(Error(AuthCode.StaleSession, "LoadPhoto"));
                 result = await operation;
-            } catch (Exception error) { result = Result<AuthPhoto>.Failure(Fault(error, "LoadPhoto").error); }
+            } catch (Exception error) { result = AuthResult<AuthPhoto>.Failure(Fault(error, "LoadPhoto").error); }
             valid = await ValidateAsync(player.Generation);
-            return valid.Succeeded ? result : Result<AuthPhoto>.Failure(valid.Error);
+            return valid.Succeeded ? result : AuthResult<AuthPhoto>.Failure(valid.Error);
         }
         private AuthState Apply(NativeState native) {
             if (native == null || (native.id != null && string.IsNullOrWhiteSpace(native.id))) native = new(error: Error(AuthCode.Configuration, "NativeState"));
@@ -106,13 +106,13 @@ namespace RiseOn.Auth {
             foreach (var observer in observers.ToArray()) observer.Deliver(snapshot);
             return snapshot;
         }
-        private Result<AuthState> Outcome(AuthState state = null) { state ??= State; return state.Status is AuthStatus.Failed ? Result<AuthState>.Failure(state.Error) : Result<AuthState>.Success(state); }
+        private AuthResult<AuthState> Outcome(AuthState state = null) { state ??= State; return state.Status is AuthStatus.Failed || state.Error?.Code is AuthCode.Unsupported ? AuthResult<AuthState>.Failure(state.Error) : AuthResult<AuthState>.Success(state); }
         private AuthError Error(AuthCode code, string operation) { return new(code, operation, adapter.Platform, code.ToString()); }
         private NativeState Fault(Exception error, string operation) { return new(error: new(AuthCode.Configuration, operation, adapter.Platform, error.Message, error.GetType().FullName)); }
         public void Dispose() {
             if (disposed) return;
             disposed = true; ++attempt; adapter.Changed -= Changed; adapter.Dispose(); stopped.TrySetResult(true);
-            pending?.TrySetResult(Result<AuthState>.Failure(Error(AuthCode.StaleSession, "Shutdown"))); pending = null;
+            pending?.TrySetResult(AuthResult<AuthState>.Failure(Error(AuthCode.StaleSession, "Shutdown"))); pending = null;
             foreach (var observer in observers.ToArray()) observer.Dispose(); observers.Clear();
         }
         private sealed class Observer : IDisposable {

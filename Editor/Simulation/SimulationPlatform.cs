@@ -40,7 +40,7 @@ namespace RiseOn.Auth.Editor {
         internal void Duplicate() { Changed?.Invoke(native); }
         public NativeState Read() { return native; }
         public Task<NativeState> Refresh() { return Task.FromResult(native); }
-        public Task<Result<AuthPhoto>> LoadPhoto(AuthPlayer player) { return Task.FromResult(Result<AuthPhoto>.Success(null)); }
+        public Task<AuthResult<AuthPhoto>> LoadPhoto(AuthPlayer player) { return Task.FromResult(AuthResult<AuthPhoto>.Success(null)); }
         public void Dispose() { disposed = true; pending = null; Changed = null; }
     }
 }

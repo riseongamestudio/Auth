@@ -44,13 +44,13 @@ namespace RiseOn.Auth {
             return player.IsAuthenticated ? new(player.GamePlayerId, player.DisplayName) : new(error: last.error ?? new(AuthCode.AuthenticationFailed, "ReadState", Platform, "Game Center is not authenticated."));
         }
         public Task<NativeState> Refresh() { return Task.FromResult(Read()); }
-        public async Task<Result<AuthPhoto>> LoadPhoto(AuthPlayer player) {
-            if (GKLocalPlayer.Local.GamePlayerId != player.Id) return Result<AuthPhoto>.Failure(new(AuthCode.InvalidPlayer, "LoadPhoto", Platform, "A nonlocal Game Center player requires its owning adapter's photo loader."));
+        public async Task<AuthResult<AuthPhoto>> LoadPhoto(AuthPlayer player) {
+            if (GKLocalPlayer.Local.GamePlayerId != player.Id) return AuthResult<AuthPhoto>.Failure(new(AuthCode.InvalidPlayer, "LoadPhoto", Platform, "A nonlocal Game Center player requires its owning adapter's photo loader."));
             Texture2D texture = null;
             try {
                 texture = await GKLocalPlayer.Local.LoadPhoto(GKPlayer.PhotoSize.Normal);
-                return Result<AuthPhoto>.Success(texture == null ? null : new AuthPhoto(texture.EncodeToPNG()));
-            } catch (GameKitException error) { return Result<AuthPhoto>.Failure(Error(error.NSError, "LoadPhoto")); }
+                return AuthResult<AuthPhoto>.Success(texture == null ? null : new AuthPhoto(texture.EncodeToPNG()));
+            } catch (GameKitException error) { return AuthResult<AuthPhoto>.Failure(Error(error.NSError, "LoadPhoto")); }
             finally { if (texture != null) UnityEngine.Object.Destroy(texture); }
         }
         private AuthError Error(NSError error, string operation) {

@@ -23,6 +23,10 @@ namespace RiseOn.Auth.Editor {
         }
         internal static List<SettingsIssue> Issues(BuildTarget target) {
             var issues = new List<SettingsIssue>();
+            var loadedSettings = AuthSettings.Current;
+            if (loadedSettings != null && AssetDatabase.Contains(loadedSettings) && AssetDatabase.GetAssetPath(loadedSettings) != "Assets/RiseOn/Auth/Resources/RiseOnAuthSettings.asset")
+                issues.Add(SettingsIssue.Info("Move the settings asset in the Project window to Assets/RiseOn/Auth/Resources, keeping its .meta. Opening settings never moves assets.", "Select settings asset", () => EditorGUIUtility.PingObject(loadedSettings)));
+
             if (target is BuildTarget.Android) {
                 var settings = PlayGamesSettings.LoadInstance();
                 if (settings == null || string.IsNullOrWhiteSpace(settings.AppId) || !settings.AppId.All(char.IsDigit))
@@ -35,7 +39,7 @@ namespace RiseOn.Auth.Editor {
                         if (settings != null && !MatchesAppId(source, settings.AppId))
                             issues.Add(new(target, true, "Google manifest app ID does not match PlayGamesSettings. Run the vendor setup tool; Auth does not copy or repair app IDs.", "Open Google setup", OpenGoogle));
                         if (!Suppressed(source))
-                            issues.Add(new(target, true, "Apply profile suppression to Google's Android manifest. This only defers profile creation; automatic sign-in, welcome UI, and Play Games history remain possible.", "Apply suppression", Apply));
+                            issues.Add(new(target, true, "Choose " + AuthActions.ApplySuppression + " to update Google's Android manifest. This only defers profile creation; automatic sign-in, welcome UI, and Play Games history remain possible.", AuthActions.ApplySuppression, Apply));
                     }
                 } catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Xml.XmlException) {
                     issues.Add(new(target, true, "Cannot read Google's Android manifest: " + error.Message, "Select manifest", SelectManifest));

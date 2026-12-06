@@ -8,7 +8,7 @@ namespace RiseOn.Auth {
     internal static class AuthSdk {
         private static long generation;
         internal static long NextGeneration(long floor = 0) { generation = Math.Max(generation, floor) + 1; return generation; }
-        internal static Task<Result<AuthPhoto>> LoadPhotoAsync(AuthPlayer player, CancellationToken token) { throw new NotSupportedException(); }
+        internal static Task<AuthResult<AuthPhoto>> LoadPhotoAsync(AuthPlayer player, CancellationToken token) { throw new NotSupportedException(); }
     }
 }
 namespace GooglePlayGames {

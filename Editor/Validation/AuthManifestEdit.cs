@@ -25,7 +25,7 @@ namespace RiseOn.Auth.Editor {
             if (edit == null) { edit = CreateInstance<AuthManifestEdit>(); edit.hideFlags = HideFlags.HideAndDontSave; }
             if (edit.written != before) { Undo.ClearUndo(edit); edit.contents = edit.written = before; }
             var group = Undo.GetCurrentGroup();
-            Undo.RegisterCompleteObjectUndo(edit, "Apply Auth profile suppression");
+            Undo.RegisterCompleteObjectUndo(edit, AuthActions.ApplySuppression);
             try { Write(after); edit.contents = edit.written = after; Undo.CollapseUndoOperations(group); }
             catch { edit.contents = before; Undo.RevertAllDownToGroup(group); throw; }
         }

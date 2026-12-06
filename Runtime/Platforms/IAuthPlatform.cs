@@ -8,6 +8,6 @@ namespace RiseOn.Auth {
         void Connect(bool manual, Action<NativeState> completed);
         NativeState Read();
         Task<NativeState> Refresh();
-        Task<Result<AuthPhoto>> LoadPhoto(AuthPlayer player);
+        Task<AuthResult<AuthPhoto>> LoadPhoto(AuthPlayer player);
     }
 }

@@ -8,7 +8,7 @@ namespace RiseOn.Auth.Generator {
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
     public sealed class AuthAnalyzer : DiagnosticAnalyzer {
         private static readonly DiagnosticDescriptor session = new("ROAU001", "Use RiseOn Auth for authentication", "Use AuthSdk.State, AuthSdk.ObserveState, or AuthSdk.ConnectAsync instead of {0}", "RiseOn.Auth", DiagnosticSeverity.Warning, true);
-        private static readonly DiagnosticDescriptor player = new("ROAU001", "Use managed Auth players", "Use {0} instead of {1}", "RiseOn.Auth", DiagnosticSeverity.Warning, true);
+        private static readonly DiagnosticDescriptor player = new("ROAU002", "Use managed Auth players", "Use {0} instead of {1}", "RiseOn.Auth", DiagnosticSeverity.Warning, true);
         public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(session, player);
         public override void Initialize(AnalysisContext context) {
             context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);

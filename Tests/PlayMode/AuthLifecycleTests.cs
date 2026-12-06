@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using RiseOn.Bootstrapper;
 using UnityEngine;
+using UnityEngine.UIElements;
 using UnityEngine.TestTools;
 
 namespace RiseOn.Auth.Tests {
@@ -24,11 +25,22 @@ namespace RiseOn.Auth.Tests {
             var old = AuthSdk.State.Self;
             Assert.That(seen, Is.EqualTo(new[] { AuthStatus.NotStarted, AuthStatus.Connecting, AuthStatus.LocalOnly, AuthStatus.Connecting, AuthStatus.SignedIn }));
             AuthSdk.Shutdown(); var fresh = new Fake(); AuthSdk.editorPlatform = () => fresh;
-            var restarted = AuthSdk.ConnectAsync(); fresh.Complete(true); while (!restarted.IsCompleted) yield return null;
+            var restarted = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None); fresh.Complete(true); while (!restarted.IsCompleted) yield return null;
             yield return null;
             Assert.That(AuthSdk.State.Generation, Is.GreaterThan(old.Generation)); Assert.That(AuthSdk.State.Status, Is.EqualTo(AuthStatus.SignedIn));
             var photo = old.LoadPhotoAsync(); while (!photo.IsCompleted) yield return null;
             Assert.That(photo.Result.Error.Code, Is.EqualTo(AuthCode.StaleSession));
+        }
+        [UnityTest] public IEnumerator ManualConnectBeforeBootReturnsNotStartedWithoutCreatingNativeAdapter() {
+            var created = false; AuthSdk.editorPlatform = () => { created = true; return new Fake(); };
+            var connect = AuthSdk.ConnectAsync(); while (!connect.IsCompleted) yield return null;
+            Assert.That(connect.Result.Error.Code, Is.EqualTo(AuthCode.NotStarted)); Assert.That(created, Is.False);
+        }
+        [UnityTest] public IEnumerator CanceledBootBeforeStartupDoesNotReportUnsupported() {
+            var created = false; AuthSdk.editorPlatform = () => { created = true; return new Fake(); };
+            using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
+            var boot = AuthSdk.Boot.ExecuteAsync(null, cancellation.Token); while (!boot.IsCompleted) yield return null;
+            Assert.That(boot.Result.Outcome, Is.EqualTo(BootOutcome.Canceled)); Assert.That(created, Is.False);
         }
         [UnityTest] public IEnumerator BootSuccessAndCancellationDoNotCancelNativeOperation() {
             var fake = new Fake(); AuthSdk.editorPlatform = () => fake;
@@ -48,19 +60,62 @@ namespace RiseOn.Auth.Tests {
                 foreach (var platform in new[] { AuthPlatform.Android, AuthPlatform.IOS }) {
                     settings.platform = platform; settings.scenario = RiseOn.Auth.Editor.AuthScenario.Success;
                     RiseOn.Auth.Editor.AuthSimulation.Install();
-                    var connect = AuthSdk.ConnectAsync();
+                    var connect = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None);
                     while (!connect.IsCompleted) yield return null;
-                    Assert.That(connect.Result.Value.Status, Is.EqualTo(AuthStatus.SignedIn));
-                    Assert.That(connect.Result.Value.Platform, Is.EqualTo(platform));
-                    var overlay = GameObject.Find("Auth simulation (Editor only)");
+                    Assert.That(AuthSdk.State.Status, Is.EqualTo(AuthStatus.SignedIn));
+                    Assert.That(AuthSdk.State.Platform, Is.EqualTo(platform));
+                    var overlay = GameObject.Find("Social simulation dock (Editor only)");
                     Assert.That(overlay, Is.Not.Null); Assert.That(overlay.GetComponent<UnityEngine.UIElements.UIDocument>(), Is.Not.Null);
                     var generation = AuthSdk.State.Generation;
                     RiseOn.Auth.Editor.AuthSimulation.Current.Switch(); Assert.That(AuthSdk.State.Generation, Is.GreaterThan(generation));
                     RiseOn.Auth.Editor.AuthSimulation.Current.Lose(); Assert.That(AuthSdk.State.Status, Is.EqualTo(AuthStatus.LocalOnly));
                     AuthSdk.Shutdown(); yield return new WaitForSecondsRealtime(.3f);
-                    Assert.That(GameObject.Find("Auth simulation (Editor only)"), Is.Null);
+                    var remaining = GameObject.Find("Social simulation dock (Editor only)");
+                    Assert.That(remaining == null || !remaining.GetComponent<UIDocument>().rootVisualElement.Query<Button>().ToList().Exists(button => button.text is "Auth"), Is.True);
                 }
             } finally { settings.scenario = oldScenario; settings.platform = oldPlatform; }
+        }
+#endif
+        [UnityTest] public IEnumerator UnsupportedAdapterKeepsBootNotApplicableAndRetriesUnsupported() {
+            var created = 0; AuthSdk.editorPlatform = () => { created++; return new UnsupportedPlatform(); };
+            for (var attempt = 0; attempt < 2; attempt++) {
+                var boot = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None); while (!boot.IsCompleted) yield return null;
+                Assert.That(boot.Result.Outcome, Is.EqualTo(BootOutcome.NotApplicable));
+                var retry = AuthSdk.ConnectAsync(); while (!retry.IsCompleted) yield return null;
+                Assert.That(retry.Result.Error.Code, Is.EqualTo(AuthCode.Unsupported));
+                Assert.That(AuthSdk.State.Platform, Is.EqualTo(AuthPlatform.Unsupported));
+            }
+            Assert.That(created, Is.EqualTo(1), "Retry must reuse the unsupported adapter without creating a native adapter.");
+        }
+#if UNITY_EDITOR
+        [UnityTest] public IEnumerator RaisedDockSurvivesTabChangesNewEntriesAndSelectedTabDisposalUntilClosed() {
+            using var keeper = RiseOn.Auth.Editor.SocialSimulationDock.Open("Keeper test", 30000);
+            var first = RiseOn.Auth.Editor.SocialSimulationDock.Open("First test", 30001);
+            var second = RiseOn.Auth.Editor.SocialSimulationDock.Open("Second test", 30002);
+            RiseOn.Auth.Editor.SocialSimulationDock third = null;
+            try {
+                var document = GameObject.Find("Social simulation dock (Editor only)").GetComponent<UIDocument>();
+                Assert.That(document.panelSettings.sortingOrder, Is.EqualTo(30002));
+                var button = document.rootVisualElement.Query<Button>().ToList().Find(value => value.text is "Bring controls forward");
+                using (var click = NavigationSubmitEvent.GetPooled()) { click.target = button; button.SendEvent(click); }
+                Assert.That(document.panelSettings.sortingOrder, Is.EqualTo(32767));
+                first.Activate(); Assert.That(document.panelSettings.sortingOrder, Is.EqualTo(32767));
+                Assert.That(first.Root.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(second.Root.style.display.value, Is.EqualTo(DisplayStyle.None));
+                third = RiseOn.Auth.Editor.SocialSimulationDock.Open("Third test", 30003);
+                Assert.That(document.panelSettings.sortingOrder, Is.EqualTo(32767));
+                third.Dispose(); third = null;
+                Assert.That(document.panelSettings.sortingOrder, Is.EqualTo(32767));
+            } finally { third?.Dispose(); second.Dispose(); first.Dispose(); }
+            var kept = GameObject.Find("Social simulation dock (Editor only)").GetComponent<UIDocument>();
+            Assert.That(keeper.Root.panel, Is.Not.Null);
+            keeper.Activate(); Assert.That(keeper.Root.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+            Assert.That(kept.panelSettings.sortingOrder, Is.EqualTo(32767));
+            Assert.That(first.Root.parent, Is.Null); Assert.That(second.Root.parent, Is.Null);
+            using (var reopened = RiseOn.Auth.Editor.SocialSimulationDock.Open("Reopened test", 30004)) {
+                Assert.That(GameObject.Find("Social simulation dock (Editor only)").GetComponent<UIDocument>().panelSettings.sortingOrder, Is.EqualTo(32767), "The owned keeper keeps the raised dock alive while another tab is reopened.");
+            }
+            yield return null;
         }
 #endif
         private sealed class Fake : IAuthPlatform {
@@ -72,7 +127,7 @@ namespace RiseOn.Auth.Tests {
             internal void Complete(bool signedIn) { native = signedIn ? new("test-self") : new(error: new(AuthCode.Canceled,"Connect",Platform,"test cancellation")); pending(native); }
             public NativeState Read() { return native; }
             public Task<NativeState> Refresh() { return Task.FromResult(native); }
-            public Task<Result<AuthPhoto>> LoadPhoto(AuthPlayer player) { return Task.FromResult(Result<AuthPhoto>.Success(null)); }
+            public Task<AuthResult<AuthPhoto>> LoadPhoto(AuthPlayer player) { return Task.FromResult(AuthResult<AuthPhoto>.Success(null)); }
             public void Dispose() {}
         }
     }

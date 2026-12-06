@@ -66,6 +66,11 @@ internal static class Program {
         Check("GooglePlayGames.PlayGamesPlatform.Instance.Authenticate();", 0, includeAuth: false);
         Check("\n#pragma warning disable ROAU001\nGooglePlayGames.PlayGamesPlatform.Instance.Authenticate();", 0);
         Check("var fake = new Fake.PlayGamesPlatform(); fake.Authenticate();", 0, prefix: "namespace Fake { class PlayGamesPlatform { public void Authenticate() {} } }");
+        Check("\n#pragma warning disable ROAU001\nvar id = GooglePlayGames.PlayGamesPlatform.Instance.GetUserId();", 1, message: "AuthPlayer.Id");
+        Check("\n#pragma warning disable ROAU002\nGooglePlayGames.PlayGamesPlatform.Instance.Authenticate();", 1);
+        Check("\n#pragma warning disable ROAU002\nvar id = GooglePlayGames.PlayGamesPlatform.Instance.GetUserId();", 0);
+        var descriptors = new AuthAnalyzer().SupportedDiagnostics;
+        if (descriptors.Select(item => item.Id).Distinct().Count() != descriptors.Length) throw new Exception("Diagnostic IDs must be unique.");
         Console.WriteLine("Auth analyzer checks passed: " + checks);
     }
     private static void Check(string body, int expected, string assembly = "Consumer", string prefix = "", bool includeAuth = true, string message = null) {
@@ -75,7 +80,7 @@ internal static class Program {
         var errors = compilation.GetDiagnostics().Where(item => item.Severity is DiagnosticSeverity.Error).ToArray();
         if (errors.Length > 0) throw new Exception(string.Join("\n", errors.Select(item => item.ToString())));
         var diagnostics = compilation.WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new AuthAnalyzer())).GetAnalyzerDiagnosticsAsync().GetAwaiter().GetResult();
-        if (diagnostics.Length != expected || diagnostics.Any(item => item.Id != "ROAU001") || (message != null && !diagnostics.All(item => item.GetMessage().Contains(message))))
+        if (diagnostics.Length != expected || diagnostics.Any(item => item.Id != (message == null ? "ROAU001" : "ROAU002")) || (message != null && !diagnostics.All(item => item.GetMessage().Contains(message))))
             throw new Exception(body + ": expected " + expected + ", actual " + string.Join("\n", diagnostics));
         ++checks;
     }

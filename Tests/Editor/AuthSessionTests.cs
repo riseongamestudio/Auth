@@ -91,10 +91,10 @@ namespace RiseOn.Auth.Tests {
             Assert.That((await session.LoadPhoto(player)).Error.Code, Is.EqualTo(AuthCode.InvalidPlayer)); Assert.That(platform.photos, Is.Zero);
         }
         [Test] public async Task IdentitySwitchWhilePhotoLoadsRejectsOldPhoto() {
-            var session = Create(out var platform); var photo = new TaskCompletionSource<Result<AuthPhoto>>();
+            var session = Create(out var platform); var photo = new TaskCompletionSource<AuthResult<AuthPhoto>>();
             _ = session.Connect(false); platform.Complete(new("a", photo: () => photo.Task));
             var task = session.LoadPhoto(session.State.Self); await Task.Yield(); await Task.Yield();
-            platform.Emit(new("b")); photo.SetResult(Result<AuthPhoto>.Success(new(new byte[] {1,2})));
+            platform.Emit(new("b")); photo.SetResult(AuthResult<AuthPhoto>.Success(new(new byte[] {1,2})));
             Assert.That((await task).Error.Code, Is.EqualTo(AuthCode.StaleSession));
         }
         [Test] public async Task DisposalReleasesListenersAndCompletesPendingWaiter() {
@@ -157,6 +157,7 @@ namespace RiseOn.Auth.Tests {
             try {
                 System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)); System.IO.File.WriteAllText(path,before);
                 UnityEditor.Undo.IncrementCurrentGroup(); AuthValidation.Apply();
+                Assert.That(UnityEditor.Undo.GetCurrentGroupName(), Is.EqualTo(AuthActions.ApplySuppression));
                 Assert.That(AuthValidation.Suppressed(XDocument.Load(path)), Is.True);
                 UnityEditor.Undo.PerformUndo(); Assert.That(System.IO.File.ReadAllText(path), Is.EqualTo(before));
                 UnityEditor.Undo.PerformRedo(); Assert.That(AuthValidation.Suppressed(XDocument.Load(path)), Is.True);
@@ -186,7 +187,7 @@ namespace RiseOn.Auth.Tests {
             internal void Emit(NativeState value) { native = value; changed?.Invoke(value); }
             public NativeState Read() { return native; }
             public Task<NativeState> Refresh() { return Task.FromResult(native); }
-            public Task<Result<AuthPhoto>> LoadPhoto(AuthPlayer player) { ++photos; return Task.FromResult(Result<AuthPhoto>.Success(null)); }
+            public Task<AuthResult<AuthPhoto>> LoadPhoto(AuthPlayer player) { ++photos; return Task.FromResult(AuthResult<AuthPhoto>.Success(null)); }
             public void Dispose() { disposed = true; }
         }
     }

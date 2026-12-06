@@ -1,0 +1,14 @@
+.social-simulation-dark .unity-button {
+    background-color: rgb(58, 58, 58);
+    color: rgb(238, 238, 238);
+    border-color: rgb(92, 92, 92);
+}
+.social-simulation-dark .unity-button:hover { background-color: rgb(74, 74, 74); }
+.social-simulation-dark .unity-button:active { background-color: rgb(46, 72, 102); }
+.social-simulation-light .unity-button {
+    background-color: rgb(235, 235, 235);
+    color: rgb(28, 28, 28);
+    border-color: rgb(155, 155, 155);
+}
+.social-simulation-light .unity-button:hover { background-color: rgb(216, 226, 238); }
+.social-simulation-light .unity-button:active { background-color: rgb(182, 207, 235); }

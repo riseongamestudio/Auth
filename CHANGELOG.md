@@ -4,6 +4,25 @@ Dev dùng package đọc tài liệu này theo [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+Version đề xuất cho người phát hành: **2.0.0** (major, đổi tên public result).
+
+### Thay đổi
+
+- Người bảo trì dùng AuthActions làm nguồn tên thao tác cho nút, dialog, Undo và chỉ dẫn; người kiểm chạy contract checks để bắt tên rời rạc trên source và tài liệu toàn pack.
+
+- Người kiểm chạy contract checks trên tài liệu hiện hành, gồm `[Unreleased]` của mọi CHANGELOG; các mục đã phát hành giữ nguyên tên thao tác lịch sử. Người kiểm dùng mutation và kiểm ranh giới mục với LF/CRLF để xác nhận phạm vi này.
+
+- Dev bấm Bring controls forward để giữ dock ở order 32767 qua đổi tab, mở thêm controls và đóng tab đang chọn; trạng thái nâng chỉ hết khi dock đóng.
+
+- Dev build IL2CPP/iOS giữ đăng ký adapter GameKit khi scene chỉ gọi AuthSdk; game khởi động qua Boot với adapter native.
+- Game đổi `Result<T>` thành `AuthResult<T>`.
+- Game dùng `Succeeded`, `Value`, `Error` cho kết quả và `VendorDomain`/`VendorCode` cho metadata lỗi native; game có thể using cả ba namespace social mà không cần alias.
+- Dev chọn tab trong dock mô phỏng chung, cuộn vùng điều khiển khi hẹp và bấm Bring controls forward để nâng dock; dev vẫn cấu hình Overlay order của pack.
+- Dev chạy startup qua BootStep; API trước startup trả lỗi rõ. Game trên desktop/WebGL nhận Unsupported, Boot báo NotApplicable và không gọi SDK native.
+- Dev cài Bootstrapper 3.0.0, Debug 3.0.0 và Utils 5.1.1; người phát hành chờ Debug 3.0.0 cùng đợt được served.
+- Dev dùng ROAU001 cho session và ROAU002 cho managed player; dev tách pragma/severity cho từng ID. Game chỉ dùng ConnectAsync để retry sau AuthSdk.Boot.
+- Dev chuyển `Assets/Resources/RiseOnAuthSettings.asset` sang `Assets/RiseOn/Auth/Resources/RiseOnAuthSettings.asset` bằng Project window và giữ `.meta`; tool không tự chuyển asset.
+
 ## [1.0.0] - 2026-12-05
 
 ### Phát hành
