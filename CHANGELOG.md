@@ -4,6 +4,14 @@ Dev dùng package đọc tài liệu này theo [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+### Thay đổi
+
+- Dev xem tên settings asset có dấu lược khi trang hẹp, giữ tooltip đầy đủ và thao tác click ping/double-click mở asset.
+
+- Dev tích hợp cài `com.riseon.utils` tối thiểu 5.1.3 theo bản registry đã served.
+
+- Dev tích hợp cài `com.riseon.bootstrapper` 3.0.1 theo bảng dependency trong README.
+
 ## [2.0.0] - 2026-12-06
 
 Người nâng từ 1.0.0 đổi tên public result theo hướng dẫn bên dưới (major 2.0.0).

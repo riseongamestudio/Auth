@@ -18,9 +18,9 @@ Dev dùng `com.riseon.auth` để kết nối Google Play Games v2 trên Android
 |---|---|---|---|
 | Unity | 6000.3 | Unity Hub | Editor, Android, iOS; desktop trả Unsupported |
 | Odin Inspector | License của project | Asset Store, bật `ODIN_INSPECTOR` | Gate mọi assembly và controls Editor |
-| `com.riseon.bootstrapper` | 3.0.0 | Registry RiseOn | BootStep và thứ tự khởi động |
+| `com.riseon.bootstrapper` | 3.0.1 | Registry RiseOn | BootStep và thứ tự khởi động |
 | `com.riseon.debug` | 3.0.0 | Registry RiseOn | Menu kiểm cho dev |
-| `com.riseon.utils` | 5.1.1 | Registry RiseOn | Controls Editor và CodeRename |
+| `com.riseon.utils` | 5.1.3 | Registry RiseOn | Controls Editor và CodeRename |
 | `com.google.play.games` | 2.3.0 | Registry RiseOn | Play Games v2 trên Android |
 | `com.unity.modules.uielements` | 1.0.0 | Module Unity | Module runtime của pack |
 | `com.unity.modules.unitywebrequesttexture` | 1.0.0 | Module Unity | Module runtime của pack |

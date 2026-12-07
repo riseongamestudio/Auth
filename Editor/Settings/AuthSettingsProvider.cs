@@ -11,6 +11,8 @@ namespace RiseOn.Auth.Editor {
         private Vector2 scroll;
         private List<SettingsIssue> issues;
         private VisualElement root;
+        private static GUIStyle assetStyle;
+        private static bool assetDark;
         internal AuthSettingsProvider() : base(Path, SettingsScope.Project) { label = "Auth"; }
         [SettingsProvider] private static SettingsProvider Create() { return new AuthSettingsProvider(); }
         [MenuItem("RiseOn/Auth/Settings")] internal static void Open() { SettingsService.OpenProjectSettings(Path); }
@@ -47,7 +49,13 @@ namespace RiseOn.Auth.Editor {
                         if (GUILayout.Button("Create Auth settings")) CreateAsset();
                     } else {
                         var field = EditorGUI.PrefixLabel(EditorGUILayout.GetControlRect(), new GUIContent("Settings"));
-                        GUI.Label(field, EditorGUIUtility.ObjectContent(settings, typeof(AuthSettings)), EditorStyles.objectField);
+                        if (assetStyle == null || assetDark != EditorGUIUtility.isProSkin) {
+                            assetDark = EditorGUIUtility.isProSkin;
+                            assetStyle = new GUIStyle(EditorStyles.objectField) { clipping = TextClipping.Ellipsis };
+                        }
+                        var content = EditorGUIUtility.ObjectContent(settings, typeof(AuthSettings));
+                        content.tooltip = content.text;
+                        GUI.Label(field, content, assetStyle);
                         if (Event.current.type is EventType.MouseDown && field.Contains(Event.current.mousePosition)) {
                             if (Event.current.clickCount is 2) AssetDatabase.OpenAsset(settings); else EditorGUIUtility.PingObject(settings);
                             Event.current.Use();
