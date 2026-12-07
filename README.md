@@ -53,7 +53,7 @@ Dev cài Auth và các dependency đã phục vụ qua registry RiseOn theo mani
     }
   ],
   "dependencies": {
-    "com.riseon.auth": "2.0.0"
+    "com.riseon.auth": "2.0.1"
   }
 }
 ```

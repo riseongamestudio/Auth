@@ -4,6 +4,8 @@ Dev dùng package đọc tài liệu này theo [Keep a Changelog](https://keepac
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-07
+
 ### Thay đổi
 
 - Dev xem tên settings asset có dấu lược khi trang hẹp, giữ tooltip đầy đủ và thao tác click ping/double-click mở asset.

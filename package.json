@@ -1,6 +1,6 @@
 {
   "name": "com.riseon.auth",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "displayName": "RiseOn Auth",
   "description": "Platform authentication, session state, and managed players for Play Games v2 and Game Center.",
   "unity": "6000.3",
@@ -21,5 +21,5 @@
     "type": "git",
     "url": "https://github.com/riseongamestudio/Auth.git"
   },
-  "documentationUrl": "https://github.com/riseongamestudio/Auth/blob/v2.0.0/README.md"
+  "documentationUrl": "https://github.com/riseongamestudio/Auth/blob/v2.0.1/README.md"
 }
