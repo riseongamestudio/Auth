@@ -14,3 +14,25 @@ jobs:
         run: ./tools/build-analyzer.ps1 -Check
       - run: dotnet restore Generator~/Tests/AnalyzerChecks.csproj --locked-mode
       - run: dotnet run --project Generator~/Tests/AnalyzerChecks.csproj -c Release --no-restore
+      - uses: actions/checkout@v4
+        with:
+          repository: riseongamestudio/Friends
+          ref: 74f6eb57d310def2d82158cca99b93e26b1d3a57
+          path: .contract-friends
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: riseongamestudio/Leaderboard
+          ref: 8d2c1d21227328741ec6b8ae9222063b83917715
+          path: .contract-leaderboard
+          persist-credentials: false
+      - shell: pwsh
+        run: |
+          Move-Item -LiteralPath .contract-friends -Destination "$env:RUNNER_TEMP/contract-friends"
+          Move-Item -LiteralPath .contract-leaderboard -Destination "$env:RUNNER_TEMP/contract-leaderboard"
+      - shell: pwsh
+        run: dotnet run --project Tests~/ActionContracts/ActionContractChecks.csproj -c Release
+        env:
+          AUTH_CONTRACT_FRIENDS: ${{ runner.temp }}/contract-friends
+          AUTH_CONTRACT_LEADERBOARD: ${{ runner.temp }}/contract-leaderboard
+      - run: dotnet run --project Tests~/AndroidAdapter/AndroidAdapterChecks.csproj -c Release
