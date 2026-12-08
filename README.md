@@ -18,9 +18,9 @@ Dev dùng `com.riseon.auth` để kết nối Google Play Games v2 trên Android
 |---|---|---|---|
 | Unity | 6000.3 | Unity Hub | Editor, Android, iOS; desktop trả Unsupported |
 | Odin Inspector | License của project | Asset Store, bật `ODIN_INSPECTOR` | Gate mọi assembly và controls Editor |
-| `com.riseon.bootstrapper` | 3.0.1 | Registry RiseOn | BootStep và thứ tự khởi động |
-| `com.riseon.debug` | 3.0.0 | Registry RiseOn | Menu kiểm cho dev |
-| `com.riseon.utils` | 5.1.3 | Registry RiseOn | Controls Editor và CodeRename |
+| `com.riseon.bootstrapper` | 4.0.0 | Registry RiseOn | BootStep và thứ tự khởi động |
+| `com.riseon.debug` | 3.0.1 | Registry RiseOn | Menu kiểm cho dev |
+| `com.riseon.utils` | 6.0.0 | Registry RiseOn | Controls Editor và CodeRename |
 | `com.google.play.games` | 2.3.0 | Registry RiseOn | Play Games v2 trên Android |
 | `com.unity.modules.uielements` | 1.0.0 | Module Unity | Module runtime của pack |
 | `com.unity.modules.unitywebrequesttexture` | 1.0.0 | Module Unity | Module runtime của pack |
@@ -53,7 +53,7 @@ Dev cài Auth và các dependency đã phục vụ qua registry RiseOn theo mani
     }
   ],
   "dependencies": {
-    "com.riseon.auth": "2.0.1"
+    "com.riseon.auth": "3.0.0"
   }
 }
 ```
@@ -95,7 +95,7 @@ Game có thể đặt nút kết nối trong settings của game và gọi `Conn
 
 1. Dev cài dependencies, mở **Project Settings > RiseOn > Auth**, xử lý Issues và dùng các nút mở tool vendor.
 2. Dev Android chạy Google setup rồi bấm **Apply suppression** ở issue. Thao tác chỉ sửa metadata suppression trong manifest Google; auto sign-in, welcome UI và lịch sử Play Games vẫn có thể xuất hiện. Import, mở settings và build chỉ kiểm cấu hình.
-3. Dev kiểm bước Auth trong boot plan; consumer dùng `Requires(AuthSdk.Boot)` khi cần thứ tự khởi động. `SignedIn` trả `Succeeded`; `LocalOnly` trả `Degraded` và cho phép các bước phụ thuộc tiếp tục. Dev dùng **Create Auth settings** để lưu cấu hình Boot của project; **Open boot plan** mở cấu hình chung.
+3. Dev kiểm bước Auth trong boot plan; consumer dùng `Requires(AuthSdk.Boot)` khi cần thứ tự khởi động. `SignedIn` trả `Succeeded`; `LocalOnly` trả `Degraded` và cho phép các bước phụ thuộc tiếp tục. Auth không tạo settings asset riêng cho lịch chạy; **Open boot plan** mở profile Bootstrapper.
 4. Game đăng ký trạng thái; game chỉ gửi lệnh dịch vụ khi `SignedIn`.
 
 ```csharp
@@ -136,6 +136,12 @@ Dev dùng Debug **Show session status** để đọc status/native error và **C
 ## Lịch sử thay đổi
 
 Dev đọc [CHANGELOG](CHANGELOG.md) để xem bề mặt API và thay đổi của package.
+
+## Profile khởi động
+
+Dev cấu hình bật/tắt, chặn/nền, predecessor, weight, text, action lỗi và ngưỡng chậm trong **Project Settings > RiseOn > Bootstrapper**, theo từng profile. Pack chỉ khai `CreateDefaults()` và dependency bắt buộc; settings nghiệp vụ vẫn thuộc pack này.
+
+Auto mặc định kích hoạt boot một lần từ scene đầu tiên (scene chưa gán dùng Default). Dev muốn kích hoạt chủ động tắt Auto và gọi `BootSdk.Start(BootProfiles.Gameplay)` sau khi sinh key profile tr?n trang Bootstrapper; hàm trả ngay cùng `BootRun` khi gọi lại cùng profile. Dev `await BootSdk.Completed` để chờ bước chặn hoặc gọi `WhenReady()` trên BootStep tương ứng của pack để đọc kết quả bước. Chờ trước kích hoạt hoặc bước bị tắt báo lỗi rõ; profile khác sau kích hoạt bị từ chối. Dev đọc Snapshot/Report để xem cả bước nền.
 
 ## Giấy phép
 

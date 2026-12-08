@@ -23,10 +23,6 @@ namespace RiseOn.Auth.Editor {
         }
         internal static List<SettingsIssue> Issues(BuildTarget target) {
             var issues = new List<SettingsIssue>();
-            var loadedSettings = AuthSettings.Current;
-            if (loadedSettings != null && AssetDatabase.Contains(loadedSettings) && AssetDatabase.GetAssetPath(loadedSettings) != "Assets/RiseOn/Auth/Resources/RiseOnAuthSettings.asset")
-                issues.Add(SettingsIssue.Info("Move the settings asset in the Project window to Assets/RiseOn/Auth/Resources, keeping its .meta. Opening settings never moves assets.", "Select settings asset", () => EditorGUIUtility.PingObject(loadedSettings)));
-
             if (target is BuildTarget.Android) {
                 var settings = PlayGamesSettings.LoadInstance();
                 if (settings == null || string.IsNullOrWhiteSpace(settings.AppId) || !settings.AppId.All(char.IsDigit))

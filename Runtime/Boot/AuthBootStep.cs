@@ -6,8 +6,7 @@ using UnityEngine;
 
 namespace RiseOn.Auth {
     internal sealed class AuthBootStep : BootStep {
-        public override BootStepSettings Settings => AuthSettings.Current.boot;
-        public override UnityEngine.Object SettingsOwner => AuthSettings.Current;
+        public override BootStepSettings CreateDefaults() { var settings = new BootStepSettings(); settings.Stages.Add(new(nameof(AuthStage.Connect), "Connecting game services")); return settings; }
         public override string Name => "Auth";
         public override bool CanRetry => true;
         public override void Declare(BootDeclaration declaration) { declaration.Stages<AuthStage>(); }

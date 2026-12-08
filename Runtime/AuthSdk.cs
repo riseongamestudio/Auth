@@ -22,7 +22,7 @@ namespace RiseOn.Auth {
         internal static Action editorStopped;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset() {
-            session = null; host = null; subscriptions.Clear(); initial = AuthState.Initial(NextGeneration()); AuthSettings.ResetCache();
+            session = null; host = null; subscriptions.Clear(); initial = AuthState.Initial(NextGeneration());
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         private static void Capture() { AuthThread.Capture(); }
@@ -88,7 +88,7 @@ namespace RiseOn.Auth {
             var owner = host; host = null;
             if (owner != null) { if (Application.isPlaying) UnityEngine.Object.Destroy(owner.gameObject); else UnityEngine.Object.DestroyImmediate(owner.gameObject); }
             foreach (var observer in subscriptions.ToArray()) observer.Dispose(); subscriptions.Clear();
-            initial = AuthState.Initial(NextGeneration()); AuthSettings.Release();
+            initial = AuthState.Initial(NextGeneration());
         }
         private sealed class Subscription : IDisposable {
             private readonly Action<AuthState> callback;

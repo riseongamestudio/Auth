@@ -13,6 +13,7 @@ internal static class Program {
     private static readonly Regex action = new(@"\b(Apply|Revert|Discard|Preview|Refactor)\b");
     private static int Main(string[] args) {
         try {
+            if (args.Length is 0 && Environment.GetEnvironmentVariable("AUTH_CONTRACT_FRIENDS") is { Length: > 0 } friends && Environment.GetEnvironmentVariable("AUTH_CONTRACT_LEADERBOARD") is { Length: > 0 } leaderboard) args = new[] { Directory.GetCurrentDirectory(), friends, leaderboard };
             if (args.Length is not 3) throw new ArgumentException("Pass the Auth, Friends, and Leaderboard repository roots, in that order.");
             var mutations = 0;
             for (var i = 0; i < packs.Length; i++) {
