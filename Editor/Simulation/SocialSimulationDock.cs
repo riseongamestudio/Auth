@@ -41,6 +41,7 @@ namespace RiseOn.Auth.Editor {
                 dock.style.color = EditorGUIUtility.isProSkin ? Color.white : Color.black;
                 dock.AddToClassList(EditorGUIUtility.isProSkin ? "social-simulation-dark" : "social-simulation-light");
                 dock.styleSheets.Add(AssetDatabase.LoadAssetAtPath<StyleSheet>("Packages/com.riseon.auth/Editor/Simulation/SocialSimulationDock.uss"));
+                RiseOn.Utils.UIToolkitTheme.Apply(dock, EditorGUIUtility.isProSkin);
                 root.Add(dock);
                 tabs = new VisualElement { name = "simulation-tabs" }; tabs.style.flexDirection = FlexDirection.Row; dock.Add(tabs);
                 dock.Add(new Button(() => { raised = true; panel.sortingOrder = 32767; }) { text = "Bring controls forward", tooltip = "Raise this simulation dock to order 32767" });

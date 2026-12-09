@@ -5,6 +5,7 @@ permissions:
 jobs:
   analyzer:
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -17,13 +18,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: riseongamestudio/Friends
-          ref: 74f6eb57d310def2d82158cca99b93e26b1d3a57
+          ref: 1bab29d27b6a5867c86cf00a948b73a926cc4d40
           path: .contract-friends
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: riseongamestudio/Leaderboard
-          ref: 8d2c1d21227328741ec6b8ae9222063b83917715
+          ref: 80efc887701d310401fd61dd83ab2dedd1bd217d
           path: .contract-leaderboard
           persist-credentials: false
       - shell: pwsh
