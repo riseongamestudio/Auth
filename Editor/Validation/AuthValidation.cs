@@ -106,13 +106,13 @@ namespace RiseOn.Auth.Editor {
             return value.Trim() == appId;
         }
         internal static bool Suppressed(XDocument document) {
-            var entries = document.Root?.Element("application")?.Elements("meta-data").Where(item => (string)item.Attribute(android + "name") == Suppression).ToArray();
+            var entries = document.Root?.Element("application")?.Elements("meta-data").Where(item => (string)item.Attribute(android + "name") is Suppression).ToArray();
             return entries?.Length is 1 && (string)entries[0].Attribute(android + "value") is "true";
         }
         internal static void Apply() { AuthManifestEdit.Apply(); }
         internal static void Apply(XDocument document) {
             var application = document.Root?.Element("application") ?? throw new InvalidOperationException("Run Google setup to create its manifest first.");
-            var entries = application.Elements("meta-data").Where(item => (string)item.Attribute(android + "name") == Suppression).ToArray();
+            var entries = application.Elements("meta-data").Where(item => (string)item.Attribute(android + "name") is Suppression).ToArray();
             foreach (var entry in entries) entry.Remove();
             application.Add(new XElement("meta-data", new XAttribute(android + "name", Suppression), new XAttribute(android + "value", "true")));
         }

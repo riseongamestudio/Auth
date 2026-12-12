@@ -35,10 +35,10 @@ namespace RiseOn.Auth.Tests {
                 foreach (var row in fixtures) {
                     var issues = AuthValidation.AndroidIssues(row.app, row.manifest, true);
                     var blocked = issues.Any(issue => issue.Blocking);
-                    Assert.That(blocked, Is.EqualTo(row.state == 1 || row.state == 0 && type == DebugBuildType.Final), row.name + "/" + type);
-                    Assert.That(AuthValidation.IsNotSetUp(row.app, row.manifest), Is.EqualTo(row.state == 0), row.name);
-                    if (row.state == 0) {
-                        if (type != DebugBuildType.Final) Assert.That(issues.Count, Is.EqualTo(1));
+                    Assert.That(blocked, Is.EqualTo(row.state is 1 || row.state is 0 && type is DebugBuildType.Final), row.name + "/" + type);
+                    Assert.That(AuthValidation.IsNotSetUp(row.app, row.manifest), Is.EqualTo(row.state is 0), row.name);
+                    if (row.state is 0) {
+                        if (type is not DebugBuildType.Final) Assert.That(issues.Count, Is.EqualTo(1));
                         Assert.That(AuthValidation.AndroidIssues(row.app, row.manifest, false).Single().Blocking, Is.False);
                     }
                 }

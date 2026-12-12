@@ -9,7 +9,7 @@ using RiseOn.Auth.Editor;
 
 namespace RiseOn.Auth.Tests {
     internal static class AuthEvidence {
-        private static string Output => Environment.GetCommandLineArgs().SkipWhile(value => value != "-authOutput").Skip(1).FirstOrDefault() ?? "Library/AuthEvidence";
+        private static string Output => Environment.GetCommandLineArgs().SkipWhile(value => value is not "-authOutput").Skip(1).FirstOrDefault() ?? "Library/AuthEvidence";
         public static void Compile() {
             try {
                 Directory.CreateDirectory(Output);

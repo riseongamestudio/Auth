@@ -16,8 +16,8 @@ namespace RiseOn.Auth.Tests {
                 AuthAndroidBuild.DisableInitialization(path);
                 Assert.That(File.ReadAllBytes(path), Is.EqualTo(once));
                 var providers = XDocument.Load(path).Root.Element("application").Elements("provider").ToArray();
-                Assert.That(providers.Count(item => (string)item.Attribute(AuthValidation.android + "name") == "other"), Is.EqualTo(1));
-                var removed = providers.Single(item => (string)item.Attribute(AuthValidation.android + "name") == AuthAndroidBuild.InitProvider);
+                Assert.That(providers.Count(item => (string)item.Attribute(AuthValidation.android + "name") is "other"), Is.EqualTo(1));
+                var removed = providers.Single(item => (string)item.Attribute(AuthValidation.android + "name") is AuthAndroidBuild.InitProvider);
                 Assert.That((string)removed.Attribute(XName.Get("node", "http://schemas.android.com/tools")), Is.EqualTo("remove"));
             } finally { if (File.Exists(path)) File.Delete(path); Directory.Delete(directory); }
         }
