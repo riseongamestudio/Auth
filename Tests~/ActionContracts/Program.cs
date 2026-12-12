@@ -63,10 +63,16 @@ internal static class Program {
             Console.WriteLine("PASS 6 changelog boundary checks: released sections before and after Unreleased remain excluded with LF and CRLF.");
             return 0;
         } catch (Exception error) { Console.Error.WriteLine(error); return 1; }
+
+        static IEnumerable<string> Files(string root, string extension) {
+            return Directory.EnumerateFiles(root, "*" + extension, SearchOption.AllDirectories).Where(p => !Path.GetRelativePath(root, p).Split(Path.DirectorySeparatorChar).Any(part => part is ".git" or "bin" or "obj" or ".riseon-cache" || extension is ".cs" && part is ("Tests" or "Tests~")));
+        }
+
+        static void RequireClean(List<string> errors) { if (errors.Count > 0) throw new InvalidOperationException(string.Join("\n", errors)); }
+
+        static void Reject(List<string> errors, string mutation) { if (errors.Count is 0) throw new InvalidOperationException("Mutation escaped: " + mutation); }
     }
-    private static IEnumerable<string> Files(string root, string extension) {
-        return Directory.EnumerateFiles(root, "*" + extension, SearchOption.AllDirectories).Where(p => !Path.GetRelativePath(root, p).Split(Path.DirectorySeparatorChar).Any(part => part is ".git" or "bin" or "obj" or ".riseon-cache" || extension is ".cs" && part is ("Tests" or "Tests~")));
-    }
+
     private static List<string> Check(Pack pack, string root, Dictionary<string, string> sources, Dictionary<string, string> docs) {
         docs = docs.ToDictionary(pair => pair.Key, pair => ReadCurrentDocumentation(pair.Key, pair.Value));
         return new[] { "UNITY_EDITOR", "UNITY_ANDROID", "UNITY_IOS", "UNITY_STANDALONE_WIN" }.SelectMany(profile => CheckProfile(pack, root, sources, docs, profile)).ToList();
@@ -74,43 +80,43 @@ internal static class Program {
             if (Path.GetFileName(path) is not "CHANGELOG.md") return text;
             return Regex.Match(text, @"(?ms)^## \[Unreleased\][^\r\n]*(?:\r?\n|\z)(?<body>.*?)(?=^## \[|\z)").Groups["body"].Value;
         }
-    }
-    private static List<string> CheckProfile(Pack pack, string root, Dictionary<string, string> sources, Dictionary<string, string> docs, string profile) {
-        var errors = new List<string>();
-        var options = new CSharpParseOptions(preprocessorSymbols: new[] { profile, "ODIN_INSPECTOR", "DEBUG_TOOLS" });
-        var trees = sources.Select(pair => CSharpSyntaxTree.ParseText(pair.Value, options, pair.Key)).ToArray();
-        foreach (var tree in trees) errors.AddRange(tree.GetDiagnostics().Where(d => d.Severity is DiagnosticSeverity.Error).Select(d => d.ToString()));
-        // Only the local constant symbols are needed; Unity and vendor assemblies are not loaded.
-        var compilation = CSharpCompilation.Create("ActionContract", trees, new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) });
-        var contract = trees.Single(t => t.FilePath == Path.GetFullPath(Path.Combine(root, pack.Contract)));
-        var model = compilation.GetSemanticModel(contract);
-        var fields = contract.GetRoot().DescendantNodes().OfType<VariableDeclaratorSyntax>().Select(v => model.GetDeclaredSymbol(v)).OfType<IFieldSymbol>().Where(f => pack.Fields.Contains(f.Name)).ToArray();
-        if (fields.Length != pack.Fields.Length || fields.Any(f => !f.IsConst || f.ConstantValue is not string)) { errors.Add(pack.Name + ": invalid action contract"); return errors; }
-        var labels = fields.Select(f => (string)f.ConstantValue).OrderByDescending(s => s.Length).ToArray();
-        if (labels.Distinct().Count() != labels.Length) errors.Add(pack.Name + ": ambiguous action labels");
-        var used = new HashSet<string>();
-        foreach (var tree in trees.Where(t => t != contract)) {
-            var semantic = compilation.GetSemanticModel(tree);
-            var literals = tree.GetRoot().DescendantNodes().OfType<LiteralExpressionSyntax>().Where(n => n.IsKind(SyntaxKind.StringLiteralExpression)).Select(n => n.Token.ValueText)
-                .Concat(tree.GetRoot().DescendantNodes().OfType<InterpolatedStringTextSyntax>().Select(n => n.TextToken.ValueText));
-            foreach (var value in literals) {
-                if (labels.Any(value.Contains) || action.IsMatch(value)) errors.Add(tree.FilePath + ": action text must reference " + pack.Name + "Actions: " + value);
+
+        static List<string> CheckProfile(Pack pack, string root, Dictionary<string, string> sources, Dictionary<string, string> docs, string profile) {
+            var errors = new List<string>();
+            var options = new CSharpParseOptions(preprocessorSymbols: new[] { profile, "ODIN_INSPECTOR", "DEBUG_TOOLS" });
+            var trees = sources.Select(pair => CSharpSyntaxTree.ParseText(pair.Value, options, pair.Key)).ToArray();
+            foreach (var tree in trees) errors.AddRange(tree.GetDiagnostics().Where(d => d.Severity is DiagnosticSeverity.Error).Select(d => d.ToString()));
+            // Only the local constant symbols are needed; Unity and vendor assemblies are not loaded.
+            var compilation = CSharpCompilation.Create("ActionContract", trees, new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) });
+            var contract = trees.Single(t => t.FilePath == Path.GetFullPath(Path.Combine(root, pack.Contract)));
+            var model = compilation.GetSemanticModel(contract);
+            var fields = contract.GetRoot().DescendantNodes().OfType<VariableDeclaratorSyntax>().Select(v => model.GetDeclaredSymbol(v)).OfType<IFieldSymbol>().Where(f => pack.Fields.Contains(f.Name)).ToArray();
+            if (fields.Length != pack.Fields.Length || fields.Any(f => !f.IsConst || f.ConstantValue is not string)) { errors.Add(pack.Name + ": invalid action contract"); return errors; }
+            var labels = fields.Select(f => (string)f.ConstantValue).OrderByDescending(s => s.Length).ToArray();
+            if (labels.Distinct().Count() != labels.Length) errors.Add(pack.Name + ": ambiguous action labels");
+            var used = new HashSet<string>();
+            foreach (var tree in trees.Where(t => t != contract)) {
+                var semantic = compilation.GetSemanticModel(tree);
+                var literals = tree.GetRoot().DescendantNodes().OfType<LiteralExpressionSyntax>().Where(n => n.IsKind(SyntaxKind.StringLiteralExpression)).Select(n => n.Token.ValueText)
+                    .Concat(tree.GetRoot().DescendantNodes().OfType<InterpolatedStringTextSyntax>().Select(n => n.TextToken.ValueText));
+                foreach (var value in literals) {
+                    if (labels.Any(value.Contains) || action.IsMatch(value)) errors.Add(tree.FilePath + ": action text must reference " + pack.Name + "Actions: " + value);
+                }
+                foreach (var reference in tree.GetRoot().DescendantNodes().OfType<MemberAccessExpressionSyntax>().Where(n => n.Expression.ToString().EndsWith(pack.Name + "Actions", StringComparison.Ordinal))) {
+                    var symbol = semantic.GetSymbolInfo(reference).Symbol as IFieldSymbol;
+                    if (symbol == null || !symbol.IsConst || symbol.ContainingType.Name != pack.Name + "Actions" || !symbol.Locations.Any(l => l.SourceTree == contract)) errors.Add(tree.FilePath + ": unbound action " + reference);
+                    else used.Add(symbol.Name);
+                }
             }
-            foreach (var reference in tree.GetRoot().DescendantNodes().OfType<MemberAccessExpressionSyntax>().Where(n => n.Expression.ToString().EndsWith(pack.Name + "Actions", StringComparison.Ordinal))) {
-                var symbol = semantic.GetSymbolInfo(reference).Symbol as IFieldSymbol;
-                if (symbol == null || !symbol.IsConst || symbol.ContainingType.Name != pack.Name + "Actions" || !symbol.Locations.Any(l => l.SourceTree == contract)) errors.Add(tree.FilePath + ": unbound action " + reference);
-                else used.Add(symbol.Name);
+            foreach (var field in fields) if (!used.Contains(field.Name)) errors.Add(pack.Name + ": unused action " + field.Name);
+            foreach (var label in labels) if (!docs.Values.Any(text => text.Contains(label))) errors.Add(pack.Name + ": action missing from documentation: " + label);
+            foreach (var pair in docs) {
+                var remaining = pair.Value;
+                foreach (var label in labels) remaining = remaining.Replace(label, "");
+                if (action.IsMatch(remaining)) errors.Add(pair.Key + ": undocumented action alias: " + action.Match(remaining).Value);
             }
+            return errors;
         }
-        foreach (var field in fields) if (!used.Contains(field.Name)) errors.Add(pack.Name + ": unused action " + field.Name);
-        foreach (var label in labels) if (!docs.Values.Any(text => text.Contains(label))) errors.Add(pack.Name + ": action missing from documentation: " + label);
-        foreach (var pair in docs) {
-            var remaining = pair.Value;
-            foreach (var label in labels) remaining = remaining.Replace(label, "");
-            if (action.IsMatch(remaining)) errors.Add(pair.Key + ": undocumented action alias: " + action.Match(remaining).Value);
-        }
-        return errors;
     }
-    private static void RequireClean(List<string> errors) { if (errors.Count > 0) throw new InvalidOperationException(string.Join("\n", errors)); }
-    private static void Reject(List<string> errors, string mutation) { if (errors.Count is 0) throw new InvalidOperationException("Mutation escaped: " + mutation); }
+
 }

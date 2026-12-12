@@ -14,15 +14,18 @@ namespace RiseOn.Auth.Editor {
             AssemblyReloadEvents.beforeAssemblyReload += Stop;
             EditorApplication.quitting += Stop;
             Undo.undoRedoPerformed += SaveUndo;
+
+            static void SaveUndo() {
+                var fixture = AuthSimulationSettings.instance;
+                if (EditorUtility.IsDirty(fixture)) fixture.Store();
+            }
+
+            static void Changed(PlayModeStateChange change) {
+                if (change is PlayModeStateChange.ExitingPlayMode) Stop();
+                if (change is PlayModeStateChange.EnteredPlayMode) Install();
+            }
         }
-        private static void SaveUndo() {
-            var fixture = AuthSimulationSettings.instance;
-            if (EditorUtility.IsDirty(fixture)) fixture.Store();
-        }
-        private static void Changed(PlayModeStateChange change) {
-            if (change is PlayModeStateChange.ExitingPlayMode) Stop();
-            if (change is PlayModeStateChange.EnteredPlayMode) Install();
-        }
+
         internal static void Install() {
             AuthSdk.editorPlatform = () => Current = new SimulationPlatform(AuthSimulationSettings.instance.platform, AuthSimulationSettings.instance.scenario);
             AuthSdk.editorStarted = AuthSimulationOverlay.Show;

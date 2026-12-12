@@ -37,15 +37,17 @@ namespace RiseOn.Auth {
                 var stamp = ++context.attempt;
                 context.Publish(AuthStatus.Connecting, null, null);
                 if (context.disposed || stamp != context.attempt) return;
-                try { context.adapter.Connect(manual, value => AuthThread.Post(() => context.Complete(stamp, value))); }
-                catch (Exception error) { context.Complete(stamp, context.Fault(error, "Connect")); }
+                try { context.adapter.Connect(manual, value => AuthThread.Post(() => Complete(context, stamp, value))); }
+                catch (Exception error) { Complete(context, stamp, context.Fault(error, "Connect")); }
+
+                static void Complete(AuthSession context, long stamp, NativeState native) {
+                    if (context.disposed || stamp != context.attempt || context.pending == null) return;
+                    var completion = context.pending; context.pending = null;
+                    var state = context.Apply(native); completion.TrySetResult(context.Outcome(state));
+                }
             }
         }
-        private void Complete(long stamp, NativeState native) {
-            if (disposed || stamp != attempt || pending == null) return;
-            var completion = pending; pending = null;
-            var state = Apply(native); completion.TrySetResult(Outcome(state));
-        }
+
         private void Changed(NativeState native) {
             AuthThread.Post(() => {
                 if (disposed) return;

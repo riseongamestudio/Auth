@@ -9,11 +9,7 @@ using RiseOn.Debug;
 using RiseOn.Debug.Editor;
 namespace RiseOn.Auth.Tests {
     public sealed class NotSetUpTests {
-        private static XDocument Manifest(string value, bool suppressed = false) {
-            return XDocument.Parse("<manifest xmlns:android='http://schemas.android.com/apk/res/android'><application>" +
-                (value == null ? "" : "<meta-data android:name='com.google.android.gms.games.APP_ID' android:value='" + value + "'/>") +
-                (suppressed ? "<meta-data android:name='" + AuthValidation.Suppression + "' android:value='true'/>" : "") + "</application></manifest>");
-        }
+
         [Test] public void StateByBuildTypeTable() {
             var fixtures = new (string name, string app, XDocument manifest, int state)[] {
                 (name: "absent", app: "", manifest: (XDocument)null, state: 0),
@@ -42,6 +38,12 @@ namespace RiseOn.Auth.Tests {
                         Assert.That(AuthValidation.AndroidIssues(row.app, row.manifest, false).Single().Blocking, Is.False);
                     }
                 }
+            }
+
+            static XDocument Manifest(string value, bool suppressed = false) {
+                return XDocument.Parse("<manifest xmlns:android='http://schemas.android.com/apk/res/android'><application>" +
+                    (value == null ? "" : "<meta-data android:name='com.google.android.gms.games.APP_ID' android:value='" + value + "'/>") +
+                    (suppressed ? "<meta-data android:name='" + AuthValidation.Suppression + "' android:value='true'/>" : "") + "</application></manifest>");
             }
         }
         [Test] public async Task AbsentServiceIsLocalOnlyAcrossConnectRefreshAndValidation() {
