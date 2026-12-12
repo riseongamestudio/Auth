@@ -6,6 +6,7 @@
   <ItemGroup>
     <Compile Include="Program.cs"/><Compile Include="Stubs.cs"/>
     <Compile Include="../../Runtime/Platforms/AndroidAuth.cs"/>
+    <Compile Include="../../Runtime/Platforms/NotSetUpPlatform.cs"/>
     <Compile Include="../../Runtime/Platforms/IAuthPlatform.cs"/>
     <Compile Include="../../Runtime/Platforms/NativeState.cs"/>
     <Compile Include="../../Runtime/Session/*.cs"/><Compile Include="../../Runtime/Players/*.cs"/>

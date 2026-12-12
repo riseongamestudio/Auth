@@ -7,7 +7,9 @@
     "RiseOn.Bootstrapper",
     "Google.Play.Games",
     "Google.Play.Games.Editor",
-    "RiseOn.Utils"
+    "RiseOn.Utils",
+    "RiseOn.Debug",
+    "RiseOn.Debug.Editor"
   ],
   "includePlatforms": [
     "Editor"

@@ -1,7 +1,7 @@
-# Analyzer cho dev bảo trì
+# Analyzer maintenance
 
-Dev sửa AuthAnalyzer.cs và chạy `./tools/build-analyzer.ps1` từ gốc repo với SDK .NET 9.0.321. Dev chạy lại với `-Check` để so sánh DLL đã commit và chạy `dotnet run --project Generator~/Tests/AnalyzerChecks.csproj -c Release` để kiểm ROAU001 (session) và ROAU002 (managed player). Script cập nhật Analyzer/RiseOnAuthGenerator.dll; dev giữ label RoslynAnalyzer và tắt mọi platform import trong .meta. Người dùng package không cần cài analyzer riêng.
+Maintainers edit AuthAnalyzer.cs and run `./tools/build-analyzer.ps1` from the repository root with .NET SDK 9.0.321. Run again with `-Check` to compare the committed DLL, and run `dotnet run --project Generator~/Tests/AnalyzerChecks.csproj -c Release` for ROAU001 (sessions) and ROAU002 (managed players). The script updates Analyzer/RiseOnAuthGenerator.dll; preserve its RoslynAnalyzer label and disable platform imports in its .meta. Package users need no separate analyzer installation.
 
-Dev kiểm ROAU001/ROAU002 theo symbol/assembly thật, reference Auth, alias, method group, pragma và API nghiệp vụ không bị cấm. Auth tái dùng generator metadata của Bootstrapper/Debug; Auth không có catalog key do dev đặt tên hoặc CodeRename player ID.
+Tests resolve real symbols/assemblies and cover Auth references, aliases, method groups, pragmas, and unrelated service APIs. Auth reuses Bootstrapper/Debug generator metadata; it has no developer-named key catalog or CodeRename support for player IDs.
 
-[README chính](../README.md).
+See the [main README](../README.md).

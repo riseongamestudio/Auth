@@ -1,7 +1,7 @@
-# Session cho game và dev adapter
+# Sessions for games and adapters
 
-Game dispose ObserveState subscription theo vòng đời đối tượng. Observer nhận snapshot hiện tại và mỗi version mới trên Unity main thread; không nhận lịch sử.
+Dispose ObserveState subscriptions with their owners. Observers receive the current snapshot and each new version on Unity's main thread, without replaying history.
 
-Dev adapter await ValidateSessionAsync với generation đã chụp ngay trước operation. Auth đọc native state không mở sign-in UI; đổi/mất account làm player cũ hết hiệu lực. Dev kiểm lại generation sau await nếu native operation của adapter có thể kéo dài. Guard không chứng minh iCloud/Drive có thể dùng hoặc phát hiện mọi bypass cùng account.
+Adapters capture the generation and await ValidateSessionAsync immediately before an operation. Auth reads native state without sign-in UI; an account change or authentication loss invalidates older players. Recheck the generation after a long native operation. The guard does not prove iCloud/Drive availability or detect every bypass within one account. An unconfigured build uses the local-only adapter for reads and refreshes.
 
-[README chính](../../README.md).
+See the [main README](../../README.md).

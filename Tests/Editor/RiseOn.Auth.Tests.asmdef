@@ -5,7 +5,11 @@
     "RiseOn.Auth",
     "RiseOn.Auth.Editor",
     "RiseOn.Bootstrapper",
-    "RiseOn.Utils.Editor"
+    "RiseOn.Utils.Editor",
+    "RiseOn.Debug",
+    "RiseOn.Debug.Editor",
+    "Google.Play.Games",
+    "Google.Play.Games.Editor"
   ],
   "includePlatforms": [
     "Editor"

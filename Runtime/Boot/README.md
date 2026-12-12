@@ -1,7 +1,7 @@
-# Boot cho dev tích hợp
+# Boot integration
 
-Dev dùng bước Auth đã đăng ký trong boot plan; consumer khai Requires(AuthSdk.Boot) để phụ thuộc đúng singleton. Boot tự kết nối; SignedIn là Succeeded, LocalOnly là Degraded với postcondition đúng, lỗi setup/linkage là Failed. Dev sửa cấu hình bước ở trang Bootstrapper qua Open boot plan; Auth không lưu asset lịch riêng; dev chọn profile Bootstrapper khi cấu hình lịch.
+Use the registered Auth step in the boot plan. Consumers declare Requires(AuthSdk.Boot) against the singleton. SignedIn returns Succeeded; LocalOnly returns Degraded with its postcondition satisfied. An unconfigured Tester/Marketing build stays LocalOnly with a Configuration explanation; incomplete configuration/linkage remains Failed. Open boot plan opens Bootstrapper profiles; Auth has no separate schedule asset.
 
-Game không gọi getter để init, không thêm đăng xuất giả hoặc retry timer. Game chỉ gọi ConnectAsync từ thao tác thử lại của mình. Caller hủy waiter không hủy native operation.
+Getters never initialize the SDK. Games do not add a simulated logout or retry timer. ConnectAsync is an explicit retry after Boot. Canceling one waiter does not cancel native work.
 
-[README chính](../../README.md).
+See the [main README](../../README.md).

@@ -1,9 +1,9 @@
-# Người chơi cho game và dev adapter
+# Players for games and adapters
 
-Game dùng ID opaque đúng nền tảng/game, DisplayName nullable và LoadPhotoAsync. Kết quả ảnh thành công null nghĩa là không có ảnh. Game sở hữu texture mình tạo từ PNG managed và huỷ nó khi không dùng nữa.
+Games use an opaque platform/game-scoped ID, nullable DisplayName, and LoadPhotoAsync. A successful null photo means no photo is available. Games own and destroy textures created from the managed PNG bytes.
 
-Dev adapter chỉ tạo AuthPlayer.FromPlatformId từ player thật của native SDK trong generation hiện tại; không dựng ID từ tên/rank. Với GameKit player khác self, adapter cung cấp loader managed, giữ native handle đến hết await rồi release trong finally. Game không dispose singleton vendor hoặc lưu danh tính/ảnh dài hạn qua session.
+Adapters create AuthPlayer.FromPlatformId only from a real native player in the current generation, never from a name/rank. For GameKit players other than self, provide a managed loader and retain the native handle through the await, releasing it in finally. Do not dispose vendor singletons or retain identity/photos across sessions.
 
-[README chính](../../README.md).
+Android reads the photo from native PlayersClient for the requested ID, does not use cached PGS self photos, and rejects a returned player with a different ID.
 
-Dev Android nhận nguồn ảnh từ native PlayersClient theo ID được yêu cầu; Auth không đọc ảnh của cached self PGS và từ chối player trả về có ID khác.
+See the [main README](../../README.md).

@@ -13,8 +13,8 @@ namespace RiseOn.Auth.Tests {
                 var settings = type.GetMethod("Create", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
                 var compiler = assembly.GetType("RiseOn.Debug.Editor.DebugCompiler");
                 compiler.GetMethod("Apply", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null,new[] { settings });
-                Debug.Log("AUTH_SANDBOX_DEBUG_SETUP_APPLIED");
-            } catch (Exception error) { Debug.LogException(error); EditorApplication.Exit(1); }
+                UnityEngine.Debug.Log("AUTH_SANDBOX_DEBUG_SETUP_APPLIED");
+            } catch (Exception error) { UnityEngine.Debug.LogException(error); EditorApplication.Exit(1); }
         }
     }
 }

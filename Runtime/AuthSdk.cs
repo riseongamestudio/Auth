@@ -12,6 +12,7 @@ namespace RiseOn.Auth {
         internal static long NextGeneration(long floor = 0) { generation = Math.Max(generation, floor) + 1; return generation; }
         private static readonly List<Subscription> subscriptions = new();
         private static long generation;
+        private static bool notSetUpReported;
         private static AuthState initial = AuthState.Initial();
         internal static readonly AuthBootStep boot = new();
         public static BootStep Boot => boot;
@@ -22,7 +23,7 @@ namespace RiseOn.Auth {
         internal static Action editorStopped;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset() {
-            session = null; host = null; subscriptions.Clear(); initial = AuthState.Initial(NextGeneration());
+            session = null; host = null; subscriptions.Clear(); notSetUpReported = false; initial = AuthState.Initial(NextGeneration());
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         private static void Capture() { AuthThread.Capture(); }
@@ -54,6 +55,10 @@ namespace RiseOn.Auth {
                         return editorPlatform?.Invoke() ?? throw new InvalidOperationException("Select an Auth Editor simulation profile.");
                     case RuntimePlatform.Android:
 #if UNITY_ANDROID
+                        if (string.IsNullOrWhiteSpace(GooglePlayGames.PlayGamesSettings.LoadInstance()?.AppId)) {
+                            if (!notSetUpReported) { notSetUpReported = true; UnityEngine.Debug.LogWarning("RiseOn Auth: " + NotSetUpPlatform.Message + "; local play remains available. Achievements stay local; leaderboards and friends are unavailable."); }
+                            return new NotSetUpPlatform();
+                        }
                         return new AndroidAuth();
 #else
                         throw new InvalidOperationException("The Android adapter is not compiled.");

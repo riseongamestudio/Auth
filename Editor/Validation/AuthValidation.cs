@@ -18,28 +18,39 @@ namespace RiseOn.Auth.Editor {
         internal static Action<List<SettingsIssue>> validateGameKit;
         public int callbackOrder => 0;
         public void OnPreprocessBuild(BuildReport report) {
-            var messages = Issues(report.summary.platform).Where(issue => issue.Blocking).Select(issue => issue.Message).ToArray();
+            var issues = Issues(report.summary.platform, true);
+            var messages = issues.Where(issue => issue.Blocking).Select(issue => issue.Message).ToArray();
             if (messages.Length > 0) throw new BuildFailedException("RiseOn Auth: " + string.Join("\n", messages));
+            if (report.summary.platform is BuildTarget.Android && GoogleNotSetUp()) UnityEngine.Debug.LogWarning("RiseOn Auth: " + NotSetUpMessage);
         }
-        internal static List<SettingsIssue> Issues(BuildTarget target) {
+        internal const string NotSetUpMessage = "Google Play Games: Not set up. This build has no Play Games authentication, cloud achievements, leaderboards, or friends; local play remains available. Open Google setup to register the service.";
+        internal static bool GoogleNotSetUp() {
+            try { return IsNotSetUp(PlayGamesSettings.LoadInstance()?.AppId, ReadManifest()); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Xml.XmlException) { return false; }
+        }
+        internal static XDocument ReadManifest() {
+            try { return XDocument.Load(Manifest); }
+            catch (FileNotFoundException) { return null; }
+            catch (DirectoryNotFoundException) { return null; }
+        }
+        internal static bool IsNotSetUp(string appId, XDocument source) {
+            if (!string.IsNullOrWhiteSpace(appId)) return false;
+            if (source == null) return true;
+            if (source.Root?.Name != XName.Get("manifest")) return false;
+            var applications = source.Root.Elements("application").ToArray();
+            if (applications.Length is 0) return true;
+            var application = applications?.Length is 1 ? applications[0] : null;
+            if (application == null) return false;
+            var entries = application.Elements("meta-data").Where(item => (string)item.Attribute(android + "name") is "com.google.android.gms.games.APP_ID").ToArray();
+            if (entries.Length is 0) return true;
+            if (entries.Length is not 1) return false;
+            var value = ((string)entries[0].Attribute(android + "value"))?.Trim();
+            return string.IsNullOrEmpty(value) || value is @"\u003";
+        }
+        internal static List<SettingsIssue> Issues(BuildTarget target, bool building = false) {
             var issues = new List<SettingsIssue>();
             if (target is BuildTarget.Android) {
-                var settings = PlayGamesSettings.LoadInstance();
-                if (settings == null || string.IsNullOrWhiteSpace(settings.AppId) || !settings.AppId.All(char.IsDigit))
-                    issues.Add(new(target, true, "Complete Google Play Games Android setup with the numeric app ID from Play Console.", "Open Google setup", OpenGoogle));
-                try {
-                    var source = File.Exists(Manifest) ? XDocument.Load(Manifest) : null;
-                    if (source?.Root?.Element("application") == null)
-                        issues.Add(new(target, true, "Google's generated Android manifest is missing. Run the vendor setup tool first.", "Open Google setup", OpenGoogle));
-                    else {
-                        if (settings != null && !MatchesAppId(source, settings.AppId))
-                            issues.Add(new(target, true, "Google manifest app ID does not match PlayGamesSettings. Run the vendor setup tool; Auth does not copy or repair app IDs.", "Open Google setup", OpenGoogle));
-                        if (!Suppressed(source))
-                            issues.Add(new(target, true, "Choose " + AuthActions.ApplySuppression + " to update Google's Android manifest. This only defers profile creation; automatic sign-in, welcome UI, and Play Games history remain possible.", AuthActions.ApplySuppression, Apply));
-                    }
-                } catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Xml.XmlException) {
-                    issues.Add(new(target, true, "Cannot read Google's Android manifest: " + error.Message, "Select manifest", SelectManifest));
-                }
+                issues.AddRange(AndroidIssues(PlayGamesSettings.LoadInstance()?.AppId, ReadManifest, building));
                 if ((int)PlayerSettings.Android.minSdkVersion < 24)
                     issues.Add(new(target, true, "Play Games 2.3.0 requires Android API 24 or later.", "Open Player settings", () => SettingsService.OpenProjectSettings("Project/Player")));
             }
@@ -53,9 +64,31 @@ namespace RiseOn.Auth.Editor {
             }
             return issues;
 
-            static void SelectManifest() { UnityEditor.Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(Manifest); }
         }
 
+        internal static List<SettingsIssue> AndroidIssues(string appId, Func<XDocument> readManifest, bool building) {
+            try { return AndroidIssues(appId, readManifest(), building); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Xml.XmlException) {
+                return new() { new(BuildTarget.Android, true, "Cannot read Google's Android manifest: " + error.Message, "Select manifest", SelectManifest) };
+            }
+            static void SelectManifest() { UnityEditor.Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(Manifest); }
+        }
+        internal static List<SettingsIssue> AndroidIssues(string appId, XDocument source, bool building) {
+            var target = BuildTarget.Android; var issues = new List<SettingsIssue>();
+            if (IsNotSetUp(appId, source) && (!building || AuthBuild.AllowsNotSetUp)) {
+                issues.Add(building ? new(target, !AuthBuild.AllowsNotSetUp, NotSetUpMessage, "Open Google setup", OpenGoogle) : SettingsIssue.Info(NotSetUpMessage, "Open Google setup", OpenGoogle));
+                return issues;
+            }
+            if (string.IsNullOrWhiteSpace(appId) || !appId.All(value => value is >= '0' and <= '9'))
+                issues.Add(new(target, true, "Complete Google Play Games Android setup with the numeric app ID from Play Console.", "Open Google setup", OpenGoogle));
+            if (source?.Root?.Element("application") == null)
+                issues.Add(new(target, true, "Google's generated Android manifest is missing. Run the vendor setup tool first.", "Open Google setup", OpenGoogle));
+            else {
+                if (!MatchesAppId(source, appId)) issues.Add(new(target, true, "Google manifest app ID does not match PlayGamesSettings. Run the vendor setup tool; Auth does not copy or repair app IDs.", "Open Google setup", OpenGoogle));
+                if (!Suppressed(source)) issues.Add(new(target, true, "Choose " + AuthActions.ApplySuppression + " to update Google's Android manifest. This only defers profile creation; automatic sign-in, welcome UI, and Play Games history remain possible.", AuthActions.ApplySuppression, Apply));
+            }
+            return issues;
+        }
         internal static bool MatchesAppId(XDocument document, string appId) {
             var entries = document.Root?.Element("application")?.Elements("meta-data").Where(item => (string)item.Attribute(android + "name") is "com.google.android.gms.games.APP_ID").ToArray();
             if (entries?.Length is not 1 || string.IsNullOrWhiteSpace(appId)) return false;

@@ -93,7 +93,7 @@ namespace RiseOn.Auth {
         }
         private AuthState Apply(NativeState native) {
             if (native == null || (native.id != null && string.IsNullOrWhiteSpace(native.id))) native = new(error: Error(AuthCode.Configuration, "NativeState"));
-            var status = native.error?.Code is AuthCode.Configuration ? AuthStatus.Failed : native.id != null ? AuthStatus.SignedIn : AuthStatus.LocalOnly;
+            var status = adapter is NotSetUpPlatform ? AuthStatus.LocalOnly : native.error?.Code is AuthCode.Configuration ? AuthStatus.Failed : native.id != null ? AuthStatus.SignedIn : AuthStatus.LocalOnly;
             var generation = State.Generation;
             if (State.Self?.Id != native.id || (State.Status is AuthStatus.SignedIn && status is not AuthStatus.SignedIn)) generation = AuthSdk.NextGeneration(generation);
             var player = native.id == null ? null : new AuthPlayer(adapter.Platform, native.id, native.name, generation, native.photo);

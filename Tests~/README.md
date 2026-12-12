@@ -1,13 +1,14 @@
-# Kiểm adapter cho người bảo trì
+# Adapter checks for maintainers
 
-Người bảo trì chạy các kiểm dưới đây ngoài Unity. AndroidAdapter compile trực tiếp AndroidAuth và AuthSession của package với JNI/Unity/vendor được mô hình hóa; cache vendor luôn giữ A trong khi native có thể mất auth hoặc đổi B. AndroidBridge compile trực tiếp AuthBridge.java với Task/PlayGames được mô hình hóa. Các kiểm này không chứng nhận tài khoản/native trên thiết bị.
+Run these checks outside Unity. AndroidAdapter compiles the package's AndroidAuth/AuthSession against modeled JNI/Unity/vendor interfaces: vendor cache retains A while native authentication can disappear or switch to B. AndroidBridge compiles AuthBridge.java against modeled Task/PlayGames interfaces. These checks do not certify device accounts or native service availability.
 
 ```powershell
 dotnet run --project Tests~/AndroidAdapter/AndroidAdapterChecks.csproj -c Release
-python -I Tests~/AndroidBridge/run.py '<Unity AndroidPlayer/OpenJDK>' '<thư mục output riêng>'
+python -I Tests~/AndroidBridge/run.py '<Unity AndroidPlayer/OpenJDK>' '<private output directory>'
 ```
 
-Người bảo trì kiểm thêm bằng Unity batchmode EditMode/PlayMode trong project Windows không cài Apple SDK; PlayMode thử cả hai profile Android/iOS. Người bảo trì chạy AuthEvidence.Compile trong project có hai SDK Apple đã pin để compile cả Player Android/iOS và kiểm có assembly GameKit. Dev trên Mac kiểm thêm validation Apple và native iOS bằng artifact có provenance; không dùng mock/Player compile thay runtime.
+Run Unity batchmode EditMode/PlayMode in a Windows project without Apple SDKs. PlayMode covers Android and iOS profiles. AuthEvidence.Compile requires both pinned Apple SDKs and verifies Android/iOS Player compilation and the GameKit assembly. On macOS, validate Apple settings and native iOS with artifacts that retain build provenance; mocks and Player compilation do not replace runtime evidence.
 
+The state/build table covers absent setup, the exact vendor-default manifest bytes, partial/mismatching/nonnumeric setup, missing suppression, and complete setup across Final, Tester, and Marketing. The Debug request read defaults to Final outside its scope. Native acceptance builds through DebugBuild.BuildPlayer and checks boot, retained local achievement progress, unavailable score submission, and one runtime explanation.
 
-Người kiểm chạy contract checks bằng .NET SDK 9.0.321 từ repo Auth: `dotnet run --project Tests~/ActionContracts/ActionContractChecks.csproj -c Release -- <Auth> <Friends> <Leaderboard>`. Roslyn kiểm nguồn tên thao tác trên toàn source C# và tài liệu; mutation checks đưa lỗi vào file mới để kiểm bộ chặn. Người bảo trì sửa tên trong AuthActions và cập nhật tài liệu cùng lượt.
+With .NET SDK 9.0.321, run `dotnet run --project Tests~/ActionContracts/ActionContractChecks.csproj -c Release -- <Auth> <Friends> <Leaderboard>`. Roslyn checks shared action names across source and documentation; mutation checks insert defects in new files to verify rejection. Update AuthActions and documentation together.

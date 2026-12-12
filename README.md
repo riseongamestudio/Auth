@@ -1,41 +1,43 @@
 # RiseOn Auth
 
-Dev dùng `com.riseon.auth` để kết nối Google Play Games v2 trên Android hoặc Game Center trên iOS. Game nhận trạng thái phiên và người chơi qua namespace `RiseOn.Auth`; game tự quyết định lúc dùng cloud, bảng hạng, thành tựu hoặc bạn bè.
+Unity developers use `com.riseon.auth` to connect Google Play Games v2 on Android or Game Center on iOS. Games receive session state and managed players through `RiseOn.Auth` and decide when to use cloud saves, leaderboards, achievements, or friends.
 
-## Mục lục
+## Contents
 
-- [Yêu cầu](#yêu-cầu)
-- [Cài đặt](#cài-đặt)
-- [Tổng quan](#tổng-quan)
-- [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
-- [Thành phần](#thành-phần)
-- [Lịch sử thay đổi](#lịch-sử-thay-đổi)
-- [Giấy phép](#giấy-phép)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Before Google Play Games is set up](#before-google-play-games-is-set-up)
+- [Overview](#overview)
+- [Quick start](#quick-start)
+- [Components](#components)
+- [Change log](#change-log)
+- [Boot profiles](#boot-profiles)
+- [License](#license)
 
-## Yêu cầu
+## Requirements
 
-| Phụ thuộc | Version | Dev lấy từ | Dev dùng cho |
+| Dependency | Version | Source | Purpose |
 |---|---|---|---|
-| Unity | 6000.3 | Unity Hub | Editor, Android, iOS; desktop trả Unsupported |
-| Odin Inspector | License của project | Asset Store, bật `ODIN_INSPECTOR` | Gate mọi assembly và controls Editor |
-| `com.riseon.bootstrapper` | 4.0.0 | Registry RiseOn | BootStep và thứ tự khởi động |
-| `com.riseon.debug` | 3.0.1 | Registry RiseOn | Menu kiểm cho dev |
-| `com.riseon.utils` | 6.1.0 | Registry RiseOn | Controls Editor và CodeRename |
-| `com.google.play.games` | 2.3.0 | Registry RiseOn | Play Games v2 trên Android |
-| `com.unity.modules.uielements` | 1.0.0 | Module Unity | Module runtime của pack |
-| `com.unity.modules.unitywebrequesttexture` | 1.0.0 | Module Unity | Module runtime của pack |
-| `com.unity.modules.imageconversion` | 1.0.0 | Module Unity | Module runtime của pack |
-| `com.unity.modules.androidjni` | 1.0.0 | Module Unity | Module runtime của pack |
-| `com.apple.unityplugin.gamekit` | 4.1.0 | Dev iOS cài thêm trên Mac | Xác thực và Game Center |
-| `com.apple.unityplugin.core` | 3.3.0 | Dev iOS cài thêm trên Mac | Native interop Apple |
+| Unity | 6000.3 | Unity Hub | Editor, Android, iOS; desktop returns Unsupported |
+| Odin Inspector | Project license | Asset Store; enable `ODIN_INSPECTOR` | Assembly gates and Editor controls |
+| `com.riseon.bootstrapper` | 4.0.0 | RiseOn registry | Boot steps and startup ordering |
+| `com.riseon.debug` | 3.1.0 | RiseOn registry | Developer tools and the current Editor build request |
+| `com.riseon.utils` | 6.1.0 | RiseOn registry | Editor controls and CodeRename |
+| `com.google.play.games` | 2.3.0 | RiseOn registry | Play Games v2 on Android |
+| `com.unity.modules.uielements` | 1.0.0 | Unity module | Runtime UI |
+| `com.unity.modules.unitywebrequesttexture` | 1.0.0 | Unity module | Photo downloads |
+| `com.unity.modules.imageconversion` | 1.0.0 | Unity module | Managed photo bytes |
+| `com.unity.modules.androidjni` | 1.0.0 | Unity module | Android bridge |
+| `com.apple.unityplugin.gamekit` | 4.1.0 | Install separately on macOS | Authentication and Game Center |
+| `com.apple.unityplugin.core` | 3.3.0 | Install separately on macOS | Apple native interop |
 
-Dev Android đặt min SDK ít nhất API 24, chạy Google setup bằng ID từ Play Console và cấu hình đúng signing/tester. Dev iOS dùng Apple Build Settings với Apple.GameKit và automatic entitlements bật; console và provisioning cần kiểm trên build thật.
+Android developers set the minimum SDK to API 24 or later. Once the service is registered, run Google setup with the numeric Play Console app ID and configure the game's signing and testers. iOS developers enable Apple.GameKit and automatic entitlements in Apple Build Settings; console and provisioning still require a real build check.
 
-Dev Windows dùng dependency mặc định của Auth để phát triển Android và mô phỏng cả Android/iOS; không cài Apple GameKit/Core vào project Windows. Apple release 27.0 có hook native không hỗ trợ Windows. Dev tiếp tục project cũ phải bỏ các entry Apple trực tiếp khỏi manifest của project Windows; dependency lock được Unity resolve lại. Dev iOS dùng project trên Mac với các dependency Apple bên dưới. Auth không sửa source/gate vendor, không chặn exception hoặc tắt log vendor.
+Windows projects use Auth's default dependencies for Android development and simulation of both platforms. Do not install Apple GameKit/Core in a Windows project: Apple release 27.0 has native hooks that do not support Windows. Existing Windows projects remove direct Apple entries from their manifest and let Unity resolve the lock again. iOS projects on macOS install the Apple dependencies below. Auth keeps vendor source and gates intact and does not suppress vendor exceptions or logs.
 
-## Cài đặt
+## Installation
 
-Dev cài Auth và các dependency đã phục vụ qua registry RiseOn theo manifest dưới đây.
+Add the served package and dependencies through the RiseOn registry:
 
 <!-- riseon:self-install -->
 ```json
@@ -53,17 +55,17 @@ Dev cài Auth và các dependency đã phục vụ qua registry RiseOn theo mani
     }
   ],
   "dependencies": {
-    "com.riseon.auth": "3.0.1"
+    "com.riseon.auth": "3.1.0"
   }
 }
 ```
 <!-- /riseon:self-install -->
 
-Dev lấy Play Games 2.3.0 từ [GooglePlayGamesMirror](https://github.com/riseongamestudio/GooglePlayGamesMirror), giữ source, GUID, license và notice chính chủ. Dev iOS cài thêm Apple GameKit/Core trong manifest project trên Mac bằng version đã phục vụ hoặc tarball đã build có provenance; project Windows không thêm Apple. Scope `com.google.play.games` cụ thể giữ EDM4U ở OpenUPM; dev không chuyển cả `com.google` sang registry RiseOn và không import thêm EDM4U DLL.
+Play Games 2.3.0 comes from [GooglePlayGamesMirror](https://github.com/riseongamestudio/GooglePlayGamesMirror), preserving vendor source, GUIDs, license, and notices. The specific `com.google.play.games` scope keeps EDM4U on OpenUPM; do not redirect all of `com.google` to RiseOn or import another EDM4U DLL.
 
-Dev tạo UPM Google bằng cách khôi phục package con `Assets/GooglePlayGames/com.google.play.games` từ unitypackage 2.3.0, giữ metadata, license và notice. Dev Apple dùng build script chính chủ `python3 build.py -p Core GameKit`, giữ native libraries trong tarball; source C# chưa build không đủ để chạy iOS. Hướng dẫn vendor: [Google](https://github.com/playgameservices/play-games-plugin-for-unity), [Apple](https://github.com/apple/unityplugins/tree/27.0).
+Maintainers create the Google UPM artifact from `Assets/GooglePlayGames/com.google.play.games` in the 2.3.0 unitypackage, preserving metadata and notices. Build Apple native libraries with the vendor's `python3 build.py -p Core GameKit`; unbuilt C# source is insufficient for iOS. See the [Google source](https://github.com/playgameservices/play-games-plugin-for-unity) and [Apple 27.0 source](https://github.com/apple/unityplugins/tree/27.0).
 
-Dev iOS thêm hai entry sau vào `dependencies` của project trên Mac khi registry đã phục vụ đúng artifact; nếu chưa có mirror thì dùng đường dẫn tarball local thay version. Auth chỉ compile assembly `RiseOn.Auth.GameKit` khi SDK tương ứng có mặt và target là iOS. Adapter đăng ký factory nội bộ trước Boot, không xác thực từ getter. Thiếu/sai version SDK sẽ thành issue có nút hướng dẫn và chặn build iOS; Auth không tự cài package hoặc chuyển sang mô phỏng trong Player.
+On macOS, add the following served artifacts or local tarballs with build provenance. The `RiseOn.Auth.GameKit` assembly compiles only when the corresponding SDK is installed and iOS is selected. Its internal factory registers before Boot; getters never authenticate. Missing or wrong SDK versions produce blocking issues with installation instructions. Auth does not install packages or substitute Editor simulation in a Player.
 
 ```json
 {
@@ -72,31 +74,38 @@ Dev iOS thêm hai entry sau vào `dependencies` của project trên Mac khi regi
 }
 ```
 
-Dev dùng Git URL `https://github.com/riseongamestudio/Auth.git`; dependencies của Git package vẫn lấy từ manifest/registry. Dev dùng thư mục local bằng `"com.riseon.auth": "file:D:/path/to/Auth"`.
+Developers can use `https://github.com/riseongamestudio/Auth.git` as a Git package URL; dependencies still resolve through the project manifest and registries. Local development uses `"com.riseon.auth": "file:D:/path/to/Auth"`.
 
-## Tổng quan
+## Before Google Play Games is set up
 
-Dev cài Auth 2.0.0 và các dependency bằng version registry trong package.json. Dev nâng từ 1.0.0 đọc cách đổi public result và đường dẫn asset trong CHANGELOG.
+Install Auth before registering Play Games in Play Console. With no app ID in PlayGamesSettings, a missing vendor manifest or an APP_ID entry that is absent, empty, or exactly the vendor's bare `\u003` prefix means **Not set up**. The manifest the Google plugin creates by itself is expected and should stay in Assets. Do not delete it or enter a fake app ID.
 
-Game đọc `AuthResult<T>.Succeeded`, `Value`, `Error`; game đọc lỗi native bằng `Code`, `Operation`, `Platform`, `Message`, `VendorDomain`, `VendorCode`.
+Use `DebugBuild.BuildPlayer(options, DebugBuildType.Tester)` or `Marketing` for this stage. Each absent service produces one build warning explaining what is unavailable. A plain Unity build and a `Final` request remain strict. An ID in only one location, mismatching or nonnumeric IDs, unreadable manifests, and missing suppression after setup has started block every build type. There is no persistent bypass toggle. The generated Gradle manifest disables the Play Games init provider for this state so the vendor cannot initialize before Auth; the vendor manifest in Assets stays intact.
 
-Dev mở các mô phỏng đồng thời trong Play Mode rồi chọn tab Auth, Friends hoặc Leaderboard trong một dock UI Toolkit. Tab đang chọn là vùng điều khiển duy nhất; dev bấm **Bring controls forward** để nâng dock lên order 32767. Dev chọn Overlay order trong settings pack để đặt order khi chọn lại tab; dock cuộn dọc khi cửa sổ hẹp. Dev bấm Hide simulation controls trong Auth/Friends hoặc Close simulated native UI trong Leaderboard để đóng vùng của pack đó.
+At runtime, an unconfigured build exposes `AuthStatus.LocalOnly` with `AuthCode.Configuration` and the message "Google Play Games is not set up in this build". Auth Boot completes as Degraded with its postcondition satisfied. Local achievements retain progress for later synchronization; leaderboard and friends operations return their existing unavailable/authentication errors. Auth logs the missing service once, without a retry loop or per-call warnings. Resume and manual connection requests remain local in that build.
 
-Game chạy startup qua `AuthSdk.Boot` rồi các BootStep phụ thuộc; gọi `AuthSdk.ConnectAsync` trước Boot trả NotStarted. Game build desktop/WebGL vẫn qua validator và nhận Unsupported từ API; Boot trả NotApplicable kèm lý do và mỗi pack ghi một lỗi lúc khởi tạo.
+The settings page shows **Not set up** as information with the setup button; partial or invalid setup is an error. After registering the service, run Google's setup tool with the real app ID, apply suppression, and create the dependents' platform mappings. Apple SDK and entitlement checks remain mandatory on iOS; identifier-based dependent services use the same absent/partial/complete distinction.
 
+## Overview
 
-Dev dùng bước Auth đã đăng ký trong boot plan của Bootstrapper; `AuthSdk.Boot` là tham chiếu chung để bước khác khai dependency. Auth tự nhận kết quả auto sign-in native Play Games hoặc authenticate Game Center. Android gọi GamesSignInClient trực tiếp: Boot dùng isAuthenticated, retry thủ công dùng signIn rồi đọc lại native authentication/current player. Auth không lấy SignedIn hoặc ảnh self từ cache người dùng của Unity plugin PGS; adapter nghiệp vụ vẫn phải dùng guard và không được coi cache C# vendor là danh tính hiện thời. Người chơi chỉ thấy UI do nền tảng cung cấp. `LocalOnly` cho phép chơi và lưu local; lỗi cấu hình/linkage là `Failed`.
+Games read `AuthResult<T>.Succeeded`, `Value`, and `Error`. Native errors expose `Code`, `Operation`, `Platform`, `Message`, `VendorDomain`, and `VendorCode`. Developers upgrading from 1.0.0 follow the public-result and asset-path migration in the changelog.
 
-Game đọc `AuthSdk.State` hoặc giữ subscription từ `ObserveState`. Subscription nhận ngay snapshot hiện tại, sau đó mỗi version một lần trên Unity main thread. Game dispose subscription khi màn hình/đối tượng không dùng nữa. Getter không khởi động SDK.
+Editor simulation shares one UI Toolkit dock across Auth, Friends, and Leaderboard. Only the selected tab accepts control input. **Bring controls forward** raises the dock to order 32767; each pack's Overlay order applies when its tab is selected again. The dock scrolls in narrow windows. **Hide simulation controls** in Auth/Friends and **Close simulated native UI** in Leaderboard close that pack's controls.
 
-Game có thể đặt nút kết nối trong settings của game và gọi `ConnectAsync`. Các caller cùng chờ một attempt; hủy một waiter chỉ hủy phần chờ đó. Khi SDK không callback, attempt tiếp tục chờ; Auth không tạo timeout thành công hoặc retry timer. Người chơi quản lý đăng nhập/đổi tài khoản trong nền tảng.
+Startup runs through `AuthSdk.Boot` before dependent steps. Calling `ConnectAsync` before Boot returns NotStarted. Desktop/WebGL builds pass the platform validator and return Unsupported; Boot returns NotApplicable with a reason, and each pack reports the unsupported platform once during initialization.
 
-## Hướng dẫn nhanh
+Auth consumes native Play Games automatic sign-in results or authenticates Game Center. Android uses GamesSignInClient directly: Boot calls isAuthenticated; a manual retry calls signIn and rereads native authentication/current player. Auth does not restore SignedIn or self photos from the Unity PGS user's cache. Service adapters still guard their operations and must not treat cached vendor C# state as current identity. Sign-in UI belongs to the platform. LocalOnly keeps local play available; incomplete configuration and linkage errors remain Failed.
 
-1. Dev cài dependencies, mở **Project Settings > RiseOn > Auth**, xử lý Issues và dùng các nút mở tool vendor.
-2. Dev Android chạy Google setup rồi bấm **Apply suppression** ở issue. Thao tác chỉ sửa metadata suppression trong manifest Google; auto sign-in, welcome UI và lịch sử Play Games vẫn có thể xuất hiện. Import, mở settings và build chỉ kiểm cấu hình.
-3. Dev kiểm bước Auth trong boot plan; consumer dùng `Requires(AuthSdk.Boot)` khi cần thứ tự khởi động. `SignedIn` trả `Succeeded`; `LocalOnly` trả `Degraded` và cho phép các bước phụ thuộc tiếp tục. Auth không tạo settings asset riêng cho lịch chạy; **Open boot plan** mở profile Bootstrapper.
-4. Game đăng ký trạng thái; game chỉ gửi lệnh dịch vụ khi `SignedIn`.
+`AuthSdk.State` is a read-only snapshot. `ObserveState` immediately delivers the current snapshot and each subsequent version once on Unity's main thread. Dispose subscriptions with their owner. Getters never initialize the SDK.
+
+A game settings button can call `ConnectAsync`. Concurrent callers share one attempt; canceling a waiter cancels only that wait. If the SDK never calls back, the attempt stays pending. Auth does not turn a timeout into success or create a retry timer. Players manage sign-in and account changes in the platform.
+
+## Quick start
+
+1. Open **Project Settings > RiseOn > Auth**, review Issues, and use the vendor setup buttons.
+2. After Google setup, choose **Apply suppression**. This edits only the suppression metadata in Google's manifest. It defers profile creation; automatic sign-in, welcome UI, and Play Games history remain possible. Import, settings activation, and validation read configuration.
+3. Include Auth in the boot plan. Consumers declare `Requires(AuthSdk.Boot)` against the shared singleton. SignedIn returns Succeeded; LocalOnly returns Degraded and allows dependents. **Open boot plan** opens Bootstrapper; Auth has no separate schedule asset.
+4. Observe state and dispatch service operations only while SignedIn.
 
 ```csharp
 using System;
@@ -104,45 +113,45 @@ using RiseOn.Auth;
 
 public class AuthManager : IDisposable {
     private readonly IDisposable subscription;
-
     public AuthManager() {
         subscription = AuthSdk.ObserveState(state => {
             // Update service availability; local play remains available.
         });
     }
-
     public void Dispose() { subscription.Dispose(); }
 }
 ```
 
-Dev adapter dịch vụ chụp `state.Generation` rồi `await AuthSdk.ValidateSessionAsync(generation)` ngay trước operation. Game hoặc adapter nhận `StaleSession` khi tài khoản đổi/mất auth; không tiếp tục gửi lệnh bằng dữ liệu phiên cũ. Resume chỉ đọc native state, không yêu cầu sign-in UI. Guard không chứng minh cloud usable và không phát hiện mọi bypass của SDK cùng một tài khoản.
+Service adapters capture `state.Generation` and await `AuthSdk.ValidateSessionAsync(generation)` immediately before an operation. Account changes or lost authentication invalidate old players with StaleSession. Resume reads state without requesting sign-in UI. The guard does not prove cloud availability or detect every bypass within the same account.
 
-Game dùng `state.Self.Id`, `DisplayName` nullable và `await state.Self.LoadPhotoAsync()`. Ảnh thành công có thể là null; ảnh có dữ liệu PNG managed, game tự tạo/huỷ Texture2D khi cần hiển thị. Dev adapter dùng `AuthPlayer.FromPlatformId` với ID opaque thật, đúng platform và generation; iOS player khác self cần loader managed của adapter đang sở hữu GKPlayer vì binding Apple không có lookup player tuỳ ý bằng ID. Adapter giữ native handle qua hết await và release trong finally; không dispose singleton vendor. Game không dùng tên, rank hoặc ID game làm ID nền tảng.
+Games use `state.Self.Id`, nullable `DisplayName`, and `LoadPhotoAsync()`. A successful photo may be null. Photos contain managed PNG bytes; games own the Texture2D objects they create. Adapters use `AuthPlayer.FromPlatformId` with a real opaque platform ID and current generation. For a GameKit player other than self, provide a managed loader while retaining the owning GKPlayer through the await and releasing it in finally. The Apple binding has no arbitrary player lookup by ID. Do not dispose vendor singletons or derive player IDs from names, ranks, or game IDs.
 
-Dev Editor chọn Android/iOS và scenario trong **Editor simulation**, rồi vào Play Mode. Fixture nằm ở `Library/RiseOn/AuthSimulation`; overlay có nhãn mô phỏng, UIDocument, theme Editor và sorting order 30000–32767, không cần EventSystem. Overlay cho phép hoàn tất callback đang chờ, đổi/mất account và phát event trùng. Reset fixture chỉ có ở Editor và kết thúc session cũ.
+In **Editor simulation**, choose Android/iOS and a scenario, then enter Play Mode. Fixtures stay in `Library/RiseOn/AuthSimulation`. The labeled UIDocument uses the Editor theme and order 30000-32767 without an EventSystem. Controls complete pending callbacks, switch/lose accounts, and emit duplicate events. Reset is Editor-only and ends the old session.
 
-Dev dùng Debug **Show session status** để đọc status/native error và **Connect** để thử lại có chủ đích. Debug không in full identity, photo URL hoặc credential. Dev xử lý `ROAU001` bằng AuthSdk và `ROAU002` bằng AuthPlayer; khi adapter bắt buộc gọi native identity guard, dev dùng `#pragma warning disable ROAU001` hoặc `ROAU002` đúng tác vụ, cục bộ kèm lý do. Analyzer chỉ chạy ở assembly tham chiếu Auth, phân biệt symbol thật với tên/namespace giống nhau và không cấm API nghiệp vụ GameKit khác.
+Debug's **Show session status** displays status/native errors; **Connect** requests an intentional retry. Debug does not print full identities, photo URLs, or credentials. Resolve ROAU001 through AuthSdk and ROAU002 through AuthPlayer. Native adapter guards may use a local, justified pragma for the relevant diagnostic. The analyzer requires an Auth reference, resolves real symbols/assemblies rather than lookalike names, and leaves unrelated GameKit service APIs alone.
 
-## Thành phần
+Editor validators in Achievement.Cloud and Leaderboard read `AuthBuild.AllowsNotSetUp` and `AuthBuild.IsGooglePlayGamesNotSetUp` from `RiseOn.Auth.Editor`, keeping one shared decision.
 
-| Thành phần | Việc của người dùng | Chi tiết |
+## Components
+
+| Component | Reader and purpose | Details |
 |---|---|---|
-| AuthSdk và Boot | Game kết nối theo boot plan; nhận trạng thái và hủy waiter | [Boot](Runtime/Boot/README.md) |
-| Session | Dev adapter xác nhận generation trước operation | [Session](Runtime/Session/README.md) |
-| AuthPlayer | Game dùng ID/tên nullable/ảnh managed | [Players](Runtime/Players/README.md) |
-| Settings và simulation | Dev setup vendor và thử scenario Editor | [Editor](Editor/README.md) |
-| ROAU001 / ROAU002 | Dev tránh bypass session / managed-player API tương ứng | [Analyzer](https://github.com/riseongamestudio/Auth/blob/v2.0.0/Generator~/README.md) |
+| AuthSdk and Boot | Game developers connecting through the boot plan | [Boot](Runtime/Boot/README.md) |
+| Session | Adapter developers validating generations | [Session](Runtime/Session/README.md) |
+| AuthPlayer | Game developers using identities and managed photos | [Players](Runtime/Players/README.md) |
+| Settings and simulation | Developers configuring vendor SDKs and Editor scenarios | [Editor](Editor/README.md) |
+| ROAU001 / ROAU002 | Maintainers preventing session/player bypasses | [Analyzer](https://github.com/riseongamestudio/Auth/blob/v3.1.0/Generator~/README.md) |
 
-## Lịch sử thay đổi
+## Change log
 
-Dev đọc [CHANGELOG](CHANGELOG.md) để xem bề mặt API và thay đổi của package.
+See [CHANGELOG](CHANGELOG.md) for package changes and migration instructions.
 
-## Profile khởi động
+## Boot profiles
 
-Dev cấu hình bật/tắt, chặn/nền, predecessor, weight, text, action lỗi và ngưỡng chậm trong **Project Settings > RiseOn > Bootstrapper**, theo từng profile. Pack chỉ khai `CreateDefaults()` và dependency bắt buộc; settings nghiệp vụ vẫn thuộc pack này.
+Configure enabled/background behavior, predecessors, weights, text, error actions, and slow-step thresholds per profile in **Project Settings > RiseOn > Bootstrapper**. Auth declares `CreateDefaults()` and mandatory dependencies; business settings remain in Auth.
 
-Auto mặc định kích hoạt boot một lần từ scene đầu tiên (scene chưa gán dùng Default). Dev muốn kích hoạt chủ động tắt Auto và gọi `BootSdk.Start(BootProfiles.Gameplay)` sau khi sinh key profile tr?n trang Bootstrapper; hàm trả ngay cùng `BootRun` khi gọi lại cùng profile. Dev `await BootSdk.Completed` để chờ bước chặn hoặc gọi `WhenReady()` trên BootStep tương ứng của pack để đọc kết quả bước. Chờ trước kích hoạt hoặc bước bị tắt báo lỗi rõ; profile khác sau kích hoạt bị từ chối. Dev đọc Snapshot/Report để xem cả bước nền.
+Auto starts once from the first scene, using Default for unassigned scenes. To start explicitly, disable Auto and call `BootSdk.Start(BootProfiles.Gameplay)` after generating the profile key on the Bootstrapper page. Repeating the same profile returns the same BootRun immediately. Await `BootSdk.Completed` for blocking steps or a step's `WhenReady()` for its result. Waiting before activation or on a disabled step reports an error; another profile is rejected after activation. Snapshot/Report includes background steps.
 
-## Giấy phép
+## License
 
-Dev dùng mã RiseOn theo [MIT](LICENSE.md). Dev phân phối SDK vendor theo license Apache-2.0 và điều kiện dịch vụ tương ứng của Google/Apple; package này không chứa binary vendor.
+RiseOn code uses [MIT](LICENSE.md). Distributors retain the vendor SDK licenses, Apache-2.0 notices, and applicable Google/Apple service terms. This package does not contain vendor binaries.
