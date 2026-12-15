@@ -36,6 +36,11 @@ namespace RiseOn.Auth {
             });
         }
         public static Task<AuthResult<AuthState>> ConnectAsync(CancellationToken token = default) { return Connect(true, token); }
+        /// <summary>Opens the platform's official account-management instructions. Completion means the browser accepted the launch, not that the account changed.</summary>
+        /// <remarks>Does not require Boot or sign in. Cancellation after dispatch cancels only the waiter; it does not close the browser.</remarks>
+        public static Task<AuthResult<AuthAccountHelpPresentation>> OpenAccountHelpAsync(CancellationToken token = default) {
+            return AuthThread.Run(() => AccountHelp.OpenAsync(AccountHelpNative.Platform, token, AccountHelpNative.OpenAsync));
+        }
         internal static Task<AuthResult<AuthState>> Connect(bool manual, CancellationToken token) {
             return AuthThread.Run(() => {
                 if (token.IsCancellationRequested) return Task.FromResult(AuthResult<AuthState>.Failure(new AuthError(AuthCode.Canceled, "Connect", State.Platform, "The waiter was canceled.")));

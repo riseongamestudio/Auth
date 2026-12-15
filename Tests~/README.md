@@ -1,5 +1,9 @@
 # Adapter checks for maintainers
 
+Account help checks compile the managed coordinator and both conditional native C# routes against modeled Unity interfaces. From a directory using an installed .NET 8+ SDK, run `dotnet run --project <Auth>/Tests~/AccountHelp/AccountHelpChecks.csproj -c Release`, then repeat with `-p:TestPlatform=UNITY_ANDROID` and `-p:TestPlatform=UNITY_IOS`. The iOS modeled run exercises the missing-plugin system-URL fallback; it does not build Objective-C++.
+
+Run `python -I Tests~/AccountHelpBridge/run.py '<Unity AndroidPlayer/OpenJDK>' '<private output directory>'` for Android provider selection, late Activity closure, restricted discovery, fallback, URL, and single-completion checks. Also compile `AccountHelpBridge.java` against the real Android SDK `android.jar`. `AccountHelpTests` adds Unity EditMode public API and cancellation checks. Real Android Back/Custom Tabs, browser-missing fallback, iOS Close/system browser, and post-settings session refresh still require device acceptance; modeled checks do not establish those outcomes.
+
 Run these checks outside Unity. AndroidAdapter compiles the package's AndroidAuth/AuthSession against modeled JNI/Unity/vendor interfaces: vendor cache retains A while native authentication can disappear or switch to B. AndroidBridge compiles AuthBridge.java against modeled Task/PlayGames interfaces. These checks do not certify device accounts or native service availability.
 
 ```powershell

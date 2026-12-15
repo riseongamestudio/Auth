@@ -55,7 +55,7 @@ Add the served package and dependencies through the RiseOn registry:
     }
   ],
   "dependencies": {
-    "com.riseon.auth": "3.1.0"
+    "com.riseon.auth": "3.1.1"
   }
 }
 ```
@@ -87,6 +87,19 @@ At runtime, an unconfigured build exposes `AuthStatus.LocalOnly` with `AuthCode.
 The settings page shows **Not set up** as information with the setup button; partial or invalid setup is an error. After registering the service, run Google's setup tool with the real app ID, apply suppression, and create the dependents' platform mappings. Apple SDK and entitlement checks remain mandatory on iOS; identifier-based dependent services use the same absent/partial/complete distinction.
 
 ## Overview
+
+### Account-management help
+
+Call `await AuthSdk.OpenAccountHelpAsync(cancellationToken)` from a user action to open the official Play Games or Game Center account-management instructions. It works before Auth Boot and while signed out. Android prefers a browser-owned Custom Tab (the default compatible browser, then Chrome or another compatible provider) and falls back to an `ACTION_VIEW` system-browser request. iOS presents `SFSafariViewController` modally with its Close control and falls back to `Application.OpenURL` when the overlay is unavailable. No WebView or embedded browser SDK is installed. Android Back and iOS Close return to the game; the system-browser fallback uses normal OS navigation.
+
+```csharp
+var help = await AuthSdk.OpenAccountHelpAsync();
+if (!help.Succeeded) ShowError(help.Error.Message);
+```
+
+`AuthResult<AuthAccountHelpPresentation>` reports `Overlay` or `SystemBrowser`. Completion reports the presentation request, not browser dismissal, page/network success, authentication, or account switching. The iOS `Application.OpenURL` fallback cannot confirm that the browser opened. A busy iOS native presenter returns `Unavailable` instead of replacing another modal. Editor and unsupported Players return `Unsupported` without opening a URL. A canceled token before dispatch prevents UI; canceling after dispatch affects only the waiter and leaves OS browser controls intact. The API does not sign out, show a forced account picker, modify cloud ownership, or merge progress. Auth's existing resume validation reads native identity after returning from account settings; consumers continue to observe `AuthSdk.State` and honor session generations.
+
+Official instructions: [Play Games account profiles](https://support.google.com/googleplay/answer/14754238) and [iPhone game-related settings](https://support.apple.com/guide/iphone/iph3b2f23e83/ios). The native presentations follow [Chrome's low-level Custom Tabs protocol](https://developer.chrome.com/docs/android/custom-tabs/howto-custom-tab-low-level-api) and [Apple's modal Safari presentation](https://developer.apple.com/documentation/safariservices/sfsafariviewcontroller).
 
 Games read `AuthResult<T>.Succeeded`, `Value`, and `Error`. Native errors expose `Code`, `Operation`, `Platform`, `Message`, `VendorDomain`, and `VendorCode`. Developers upgrading from 1.0.0 follow the public-result and asset-path migration in the changelog.
 

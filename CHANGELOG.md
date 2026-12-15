@@ -4,6 +4,14 @@ Package developers follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-15
+
+### Added
+
+- `AuthSdk.OpenAccountHelpAsync` opens official platform account-management instructions without requiring Auth Boot or sign-in. Android prefers browser-owned Custom Tabs and falls back to the system URL handler; iOS presents `SFSafariViewController` and falls back to `Application.OpenURL`.
+- The result distinguishes the accepted presentation (`Overlay` or `SystemBrowser`) from authentication or account changes. Cancellation, native presenter conflicts, and unsupported platforms have explicit results. The API never signs out, selects an account, or changes cloud ownership.
+- Android bridge and managed cancellation/fallback checks cover provider selection, activity lifecycle, and single completion. Documentation records that Back/Close returns to the game and that post-return identity refresh remains the existing Auth resume path.
+
 ## [3.1.0] - 2026-12-12
 
 ### Added
