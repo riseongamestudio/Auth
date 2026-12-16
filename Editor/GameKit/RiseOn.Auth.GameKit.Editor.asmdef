@@ -5,7 +5,7 @@
     "RiseOn.Auth.Editor",
     "Apple.Core.Editor",
     "Apple.GameKit.Editor",
-    "RiseOn.Utils.Editor"
+    "RiseOn.Core.Editor"
   ],
   "includePlatforms": [
     "Editor"

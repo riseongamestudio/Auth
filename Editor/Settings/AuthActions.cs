@@ -1,6 +1,7 @@
 ﻿namespace RiseOn.Auth.Editor {
-    // UI, Undo, diagnostics, and generated headers share these action names.
+    // UI, Undo, diagnostics, and documentation share these action names.
     internal static class AuthActions {
-        internal const string ApplySuppression = "Apply suppression";
+        internal const string UseGoogleDefault = "Use Google profile creation default";
+        internal const string DeferProfileCreation = "Defer Google profile creation";
     }
 }

@@ -6,7 +6,7 @@ import com.riseon.auth.AuthBridge;
 
 public final class BridgeChecks {
     public static void main(String[] args) {
-        try { check(); System.out.println("PASS: 10 native bridge contract checks (modeled Tasks/PlayGames)."); }
+        try { check(); System.out.println("PASS: 12 native bridge contract checks (modeled Tasks/PlayGames)."); }
         catch (Throwable error) { error.printStackTrace(System.err); System.exit(1); }
     }
     private static void check() {
@@ -16,12 +16,16 @@ public final class BridgeChecks {
         PlayGames.signIn.authentication.result.authenticated=false;
         AuthBridge.connect(activity,true,state);
         require(state.id==null && "NotAuthenticated".equals(state.code) && PlayGames.signIn.prompts==1,"Manual success cannot override current unauthenticated state.");
+        require("GooglePlayGames.AuthenticationResult".equals(state.domain) && !state.message.toLowerCase().contains("profile"),"NotAuthenticated does not infer that a player profile is missing.");
         PlayGames.signIn.authentication.result.authenticated=true;
         PlayGames.players.current.result=new Player("native-B");
         AuthBridge.connect(activity,true,state);
         require("native-B".equals(state.id) && state.domain==null && PlayGames.signIn.prompts==2,"Manual attempt returns current B and uses native signIn.");
         AuthBridge.refresh(activity,state);
         require("native-B".equals(state.id) && PlayGames.signIn.prompts==2,"Resume refresh never prompts.");
+        PlayGames.signIn.authentication.error=new ApiException(4); AuthBridge.refresh(activity,state);
+        require("4".equals(state.code) && state.domain.endsWith("ApiException") && PlayGames.signIn.prompts==2,"SIGN_IN_REQUIRED retains its supplied raw domain/code without forcing signIn.");
+        PlayGames.signIn.authentication.error=null;
         PlayGames.signIn.manual.canceled=true; AuthBridge.connect(activity,true,state);
         require(state.id==null && "Canceled".equals(state.code),"Canceled Task completes once as canceled.");
         PlayGames.signIn.manual.canceled=false; PlayGames.signIn.manual.error=new ApiException(10); AuthBridge.connect(activity,true,state);
@@ -37,8 +41,8 @@ public final class BridgeChecks {
     }
     private static void require(boolean valid,String message) { if(!valid)throw new AssertionError(message); System.out.println("PASS "+message); }
     private static final class State implements AuthBridge.Callback {
-        String id,domain,code;
-        public void complete(String id,String name,String domain,String code,String message) { this.id=id;this.domain=domain;this.code=code; }
+        String id,domain,code,message;
+        public void complete(String id,String name,String domain,String code,String message) { this.id=id;this.domain=domain;this.code=code;this.message=message; }
     }
     private static final class Photo implements AuthBridge.PhotoCallback {
         String url,domain,code;

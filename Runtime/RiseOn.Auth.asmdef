@@ -2,7 +2,7 @@
   "name": "RiseOn.Auth",
   "rootNamespace": "RiseOn.Auth",
   "references": [
-    "RiseOn.Bootstrapper",
+    "RiseOn.Bootstrap",
     "Google.Play.Games"
   ],
   "includePlatforms": [],

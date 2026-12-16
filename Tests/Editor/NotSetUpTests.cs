@@ -21,7 +21,7 @@ namespace RiseOn.Auth.Tests {
                 ("ID only in manifest", "", Manifest("123"), 1),
                 ("mismatch", "123", Manifest("456", true), 1),
                 ("nonnumeric", "wrong", Manifest("wrong", true), 1),
-                ("missing suppression", "123", Manifest("123"), 1),
+                ("Google default without suppression", "123", Manifest("123"), 2),
                 ("wrong manifest root", "", XDocument.Parse("<wrong/>"), 1),
                 ("complete", "123", Manifest(@"\u003123", true), 2)
             };
@@ -57,6 +57,18 @@ namespace RiseOn.Auth.Tests {
             await session.RefreshAsync();
             Assert.That(session.State.Status, Is.EqualTo(AuthStatus.LocalOnly));
             Assert.That((await session.Connect(true)).Value.Status, Is.EqualTo(AuthStatus.LocalOnly));
+        }
+        [TestCase("@string/game_id")] [TestCase("@integer/game_id")] [TestCase("")]
+        public void ResourceAppIdCannotMasqueradeAsAbsentOrMatchingSetup(string resource) {
+            XDocument Manifest(bool withValue) => XDocument.Parse("<manifest xmlns:android='http://schemas.android.com/apk/res/android'><application><meta-data android:name='com.google.android.gms.games.APP_ID' android:resource='" + resource + "'" + (withValue ? " android:value='123'" : "") + "/></application></manifest>");
+            foreach (var type in new[] { DebugBuildType.Final, DebugBuildType.Tester, DebugBuildType.Marketing }) using (new RequestScope(type)) {
+                var partial = Manifest(false);
+                Assert.That(AuthValidation.IsNotSetUp("", partial), Is.False);
+                Assert.That(AuthValidation.AndroidIssues("", partial, true).Any(issue => issue.Blocking), Is.True);
+                var competing = Manifest(true);
+                Assert.That(AuthValidation.MatchesAppId(competing, "123"), Is.False);
+                Assert.That(AuthValidation.AndroidIssues("123", competing, true).Any(issue => issue.Blocking), Is.True);
+            }
         }
         private sealed class RequestScope : IDisposable {
             private readonly FieldInfo field = typeof(DebugBuild).GetField("activeRequest", BindingFlags.Static | BindingFlags.NonPublic);

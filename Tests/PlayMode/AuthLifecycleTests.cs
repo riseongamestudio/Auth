@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 using UnityEngine;
 using UnityEngine.UIElements;
 using UnityEngine.TestTools;
@@ -28,6 +28,8 @@ namespace RiseOn.Auth.Tests {
             var restarted = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None); fresh.Complete(true); while (!restarted.IsCompleted) yield return null;
             yield return null;
             Assert.That(AuthSdk.State.Generation, Is.GreaterThan(old.Generation)); Assert.That(AuthSdk.State.Status, Is.EqualTo(AuthStatus.SignedIn));
+            Assert.That(seen.Count, Is.EqualTo(8), "The caller-owned subscription survives session restart.");
+            Assert.That(seen[5], Is.EqualTo(AuthStatus.NotStarted)); Assert.That(seen[6], Is.EqualTo(AuthStatus.Connecting)); Assert.That(seen[7], Is.EqualTo(AuthStatus.SignedIn));
             var photo = old.LoadPhotoAsync(); while (!photo.IsCompleted) yield return null;
             Assert.That(photo.Result.Error.Code, Is.EqualTo(AuthCode.StaleSession));
         }

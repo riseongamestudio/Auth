@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 using UnityEngine;
 
 namespace RiseOn.Auth {
@@ -36,6 +36,11 @@ namespace RiseOn.Auth {
             });
         }
         public static Task<AuthResult<AuthState>> ConnectAsync(CancellationToken token = default) { return Connect(true, token); }
+        /// <summary>Opens the platform's official account-management instructions. Completion means the platform launch request was dispatched, not that a page loaded or the account changed.</summary>
+        /// <remarks>Does not require Boot or sign in. Cancellation after dispatch cancels only the waiter; it does not close the browser.</remarks>
+        public static Task<AuthResult<AuthAccountHelpPresentation>> OpenAccountHelpAsync(CancellationToken token = default) {
+            return AuthThread.Run(() => AccountHelp.OpenAsync(AccountHelpNative.Platform, token, AccountHelpNative.OpenAsync));
+        }
         internal static Task<AuthResult<AuthState>> Connect(bool manual, CancellationToken token) {
             return AuthThread.Run(() => {
                 if (token.IsCancellationRequested) return Task.FromResult(AuthResult<AuthState>.Failure(new AuthError(AuthCode.Canceled, "Connect", State.Platform, "The waiter was canceled.")));
@@ -43,11 +48,19 @@ namespace RiseOn.Auth {
                 if (session == null) {
                     session = new AuthSession(CreatePlatform(), generation);
                     var owner = new GameObject("RiseOn Auth"); UnityEngine.Object.DontDestroyOnLoad(owner); host = owner.AddComponent<AuthHost>();
-                    foreach (var observer in subscriptions.ToArray()) observer.Attach(session);
+                    var created = session;
+                    foreach (var observer in subscriptions.ToArray()) {
+                        if (!ReferenceEquals(session, created)) break;
+                        observer.Attach(created);
+                    }
+                    if (!ReferenceEquals(session, created)) return StartupRetired(created);
                     if (Application.isEditor) editorStarted?.Invoke();
+                    if (!ReferenceEquals(session, created)) return StartupRetired(created);
                 }
                 return AuthThread.Wait(session.Connect(manual), token, State.Platform, "Connect");
             });
+
+            static Task<AuthResult<AuthState>> StartupRetired(AuthSession retired) => Task.FromResult(AuthResult<AuthState>.Failure(new AuthError(AuthCode.StaleSession, "Connect", retired.State.Platform, "This session ended during startup.")));
 
             static IAuthPlatform CreatePlatform() {
                 switch (Application.platform) {
@@ -89,11 +102,17 @@ namespace RiseOn.Auth {
         internal static void Destroyed(AuthHost owner) { if (host == owner) Shutdown(); }
         internal static void Shutdown() {
             if (Application.isEditor) editorStopped?.Invoke();
-            session?.Dispose(); session = null;
+            var stopped = session; session = null;
             var owner = host; host = null;
+            var reset = initial = AuthState.Initial(NextGeneration());
+            foreach (var observer in subscriptions.ToArray()) observer.Detach();
+            stopped?.Dispose();
             if (owner != null) { if (Application.isPlaying) UnityEngine.Object.Destroy(owner.gameObject); else UnityEngine.Object.DestroyImmediate(owner.gameObject); }
-            foreach (var observer in subscriptions.ToArray()) observer.Dispose(); subscriptions.Clear();
-            initial = AuthState.Initial(NextGeneration());
+            foreach (var observer in subscriptions.ToArray()) {
+                // An observer may synchronously start a newer session while receiving reset.
+                if (session != null || !ReferenceEquals(initial, reset)) break;
+                observer.Deliver(reset);
+            }
         }
         private sealed class Subscription : IDisposable {
             private readonly Action<AuthState> callback;
@@ -101,9 +120,15 @@ namespace RiseOn.Auth {
             private bool disposed;
             private AuthState delivered;
             internal Subscription(Action<AuthState> callback) { this.callback = callback ?? throw new ArgumentNullException(nameof(callback)); }
-            internal void Attach(AuthSession value) { if (!disposed) attached = value.Observe(Deliver); }
+            internal void Detach() { attached?.Dispose(); attached = null; }
+            internal void Attach(AuthSession value) {
+                if (disposed) return;
+                Detach();
+                var next = value.Observe(Deliver);
+                if (disposed || !ReferenceEquals(session, value)) next.Dispose(); else attached = next;
+            }
             internal void Deliver(AuthState state) { if (!disposed && (delivered == null || delivered.Version != state.Version || delivered.Generation != state.Generation || delivered.Status != state.Status || delivered.Platform != state.Platform)) { delivered = state; try { callback(state); } catch (Exception error) { UnityEngine.Debug.LogException(error); } } }
-            public void Dispose() { AuthThread.Post(() => { disposed = true; attached?.Dispose(); subscriptions.Remove(this); }); }
+            public void Dispose() { AuthThread.Post(() => { disposed = true; Detach(); subscriptions.Remove(this); }); }
         }
     }
 }

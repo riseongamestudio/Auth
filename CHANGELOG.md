@@ -4,6 +4,25 @@ Package developers follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-17
+
+### Added
+
+- Explicit Google profile creation policy: GoogleDefault removes the override and Defer writes true. Passive reads retain the manifest; malformed or duplicate metadata is rejected. UI callbacks and file replacement reject stale snapshots and preserve unrelated XML with Undo support.
+- Account-management help through `AuthSdk.OpenAccountHelpAsync`, with Android Custom Tabs, iOS Safari overlay, supported browser fallback and retained native importer metadata. Dispatch results do not imply account selection or sign-in.
+- Core AI provider `auth` and strict typed `auth.google.profile-policy.set` preview/apply action, with revision and manifest fingerprint guards, redacted diagnostics, readback and explicit partial-failure feedback.
+
+### Changed
+
+- Migration for `com.riseon.auth@4.0.0`: the package ID remains `com.riseon.auth`. Use namespace `RiseOn.Auth` and `AuthSdk`. Update assembly references and singular RiseOn settings/resource paths together. No compatibility aliases are provided. The migrated source requires Core 7.0.0, Bootstrap 5.0.0 and Debug 4.0.0; shared semantic CodeRename remains owned by Core.
+
+### Fixed
+
+- An APP_ID resource attribute is rejected as partial or competing configuration for every build request. It can no longer masquerade as an absent service or pass validation through a separate matching value. Vendor literal placeholders and resolved string values retain their existing behavior.
+- Account-help documentation distinguishes launch-request dispatch from browser acceptance or page loading, including the iOS system-browser fallback.
+- Live Auth state subscriptions receive shutdown invalidation and follow a later session restart. Startup and attachment handle reentrant reset or disposal without retaining an obsolete listener.
+
+
 ## [3.1.0] - 2026-12-12
 
 ### Added
@@ -30,7 +49,7 @@ Package developers follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0
 ### Changed
 
 - Narrow settings pages ellipsize asset names while preserving full tooltips, click-to-ping, and double-click-to-open.
-- Integrations require served `com.riseon.utils` 5.1.3 or later and `com.riseon.bootstrapper` 3.0.1, as listed in the README.
+- Integrations require served `com.riseon.core` 5.1.3 or later and `com.riseon.bootstrapper` 3.0.1, as listed in the README.
 
 ## [2.0.0] - 2026-12-06
 

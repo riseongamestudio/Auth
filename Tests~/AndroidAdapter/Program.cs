@@ -18,7 +18,7 @@ internal static class Program {
                 if (context.work.TryDequeue(out var callback)) callback(); else Thread.Sleep(1);
             }
             task.GetAwaiter().GetResult();
-            Console.WriteLine("PASS: 9 Android adapter/session checks; vendor cache fixed at A, native identity independent.");
+            Console.WriteLine("PASS: 13 Android adapter/session checks; signed-in validation refreshes native identity without prompting.");
             return 0;
         } catch (Exception error) { Console.Error.WriteLine(error); return 1; }
 
@@ -40,6 +40,16 @@ internal static class Program {
             var version = session.State.Version; var count = AndroidJavaClass.connects;
             var duplicate = await session.Connect(true);
             Require(duplicate.Value.Self.Id is "native-player-B" && session.State.Version == version && AndroidJavaClass.connects == count, "Already signed in revalidates without another prompt.");
+            var signedInGeneration = session.State.Generation;
+            var validated = await session.ValidateAsync(signedInGeneration);
+            Require(validated.Succeeded && validated.Value.Self.Id is "native-player-B" && AndroidJavaClass.connects == count, "Signed-in validation checks native identity without another connect.");
+            AndroidJavaClass.nativeId = null;
+            var invalidated = await session.ValidateAsync(signedInGeneration);
+            Require(!invalidated.Succeeded && invalidated.Error.Code is AuthCode.StaleSession && session.State.Self == null && AndroidJavaClass.connects == count, "Validation rejects a cached signed-in identity after native sign-out without prompting.");
+            AndroidJavaClass.nativeId = "native-player-B";
+            var oldSession = await session.ValidateAsync(signedInGeneration);
+            Require(!oldSession.Succeeded && oldSession.Error.Code is AuthCode.StaleSession && session.State.Generation > signedInGeneration, "Restored native identity cannot revive an old session generation.");
+            Require((await session.ValidateAsync(session.State.Generation)).Succeeded && AndroidJavaClass.connects == count, "Current restored generation validates with no interactive sign-in.");
             var photo = await session.LoadPhoto(session.State.Self);
             Require(photo.Succeeded && photo.Value == null && AndroidJavaClass.photoId is "native-player-B", "Photo uses B's native ID and nullable image, never vendor A.");
             AndroidJavaClass.nativeId = null; await session.RefreshAsync();
