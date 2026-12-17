@@ -1,5 +1,9 @@
 # Changelog
 
+## [5.0.3] - 2026-12-18
+
+- Publish against Debug 5.0.5 while retaining the Unity 6.7 dependency closure.
+
 ## [5.0.2] - 2026-12-18
 
 - Publish the clean Unity 6.7 dependency closure.
