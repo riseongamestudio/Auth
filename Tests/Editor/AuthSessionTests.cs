@@ -171,7 +171,7 @@ namespace RiseOn.Auth.Tests {
             var packages = UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages();
             if (System.Array.Exists(packages, package => package.name is "com.apple.unityplugin.gamekit")) Assert.Ignore("This check requires the Windows/Android dependency closure without Apple SDKs.");
             var issues = AuthValidation.Issues(UnityEditor.BuildTarget.iOS);
-            Assert.That(issues.Exists(issue => issue.Blocking && issue.Message.Contains("Install Apple GameKit 4.1.0")), Is.True);
+            Assert.That(issues.Exists(issue => issue.Blocking && issue.Message.Contains("Install Apple GameKit 4.1.0") && issue.Message.Contains("https://upm.riseongamestudio.com") && issue.Message.Contains("com.apple.unityplugin") && issue.Message.Contains("resolves Core 3.3.0") && issue.Message.Contains("Windows simulation does not need")), Is.True);
         }
         private sealed class Fake : IAuthPlatform {
             private Action<NativeState> changed;

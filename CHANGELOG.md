@@ -4,6 +4,12 @@ Package developers follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0
 
 ## [Unreleased]
 
+- **Breaking:** Unity 6000.7.0f1 is now the minimum supported Editor version.
+
+### Changed
+
+- The Auth settings page places Bootstrap navigation before platform setup. Open Bootstrap opens the shared profile settings and ends the current GUI event.
+
 ## [4.0.0] - 2026-12-17
 
 ### Added

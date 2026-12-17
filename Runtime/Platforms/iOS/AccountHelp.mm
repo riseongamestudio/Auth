@@ -1,26 +1,35 @@
 #import <UIKit/UIKit.h>
 #import <SafariServices/SafariServices.h>
 extern "C" UIViewController *UnityGetGLViewController(void);
+typedef void (*ROAuthAccountHelpCallback)(long long request, int route);
 
 @interface ROAuthAccountHelpDelegate : NSObject<SFSafariViewControllerDelegate>
 @end
 @implementation ROAuthAccountHelpDelegate
 - (void)safariViewControllerDidFinish:(SFSafariViewController *)controller {
-    // SFSafariViewController already dismisses itself for the Done/Close action.
+    // Safari dismisses itself after this callback; no game-owned view is removed.
 }
 @end
 
-// Called on Unity's main thread. Return 1 for a modal overlay, 0 for the managed
-// system-browser fallback, and -1 when presenting would collide with another UI.
-extern "C" int RiseOnAuthOpenAccountHelp(const char *rawUrl) {
-    if (![NSThread isMainThread] || rawUrl == nullptr) return 0;
+// Acknowledges presentation dispatch or the system browser's actual open result,
+// never page loading, dismissal, or a change of account.
+extern "C" void RiseOnAuthPresentAccountHelp(const char *rawUrl, long long request, ROAuthAccountHelpCallback completed) {
+    if (completed == nullptr) return;
+    if (![NSThread isMainThread] || rawUrl == nullptr) { completed(request, 0); return; }
     NSString *text = [NSString stringWithUTF8String:rawUrl];
-    if (![text isEqualToString:@"https://support.apple.com/guide/iphone/iph3b2f23e83/ios"]) return -1;
+    if (![text isEqualToString:@"https://support.apple.com/guide/iphone/iph3b2f23e83/ios"]) { completed(request, 0); return; }
     NSURL *url = [NSURL URLWithString:text];
+    if (url == nil) { completed(request, 0); return; }
+    UIApplication *application = [UIApplication sharedApplication];
+    if (application.applicationState != UIApplicationStateActive) { completed(request, -1); return; }
     UIViewController *presenter = UnityGetGLViewController();
-    if (url == nil || presenter == nil || presenter.view.window == nil) return 0;
-    if (presenter.presentedViewController != nil || presenter.isBeingDismissed || presenter.isBeingPresented) return -1;
-    if (NSClassFromString(@"SFSafariViewController") == nil) return 0;
+    if (presenter != nil && (presenter.presentedViewController != nil || presenter.isBeingDismissed || presenter.isBeingPresented)) {
+        completed(request, -1); return;
+    }
+    if (presenter == nil || presenter.view.window == nil || NSClassFromString(@"SFSafariViewController") == nil) {
+        [application openURL:url options:@{} completionHandler:^(BOOL opened) { completed(request, opened ? 2 : 0); }];
+        return;
+    }
     static ROAuthAccountHelpDelegate *delegate;
     if (delegate == nil) delegate = [[ROAuthAccountHelpDelegate alloc] init];
     SFSafariViewController *browser = [[SFSafariViewController alloc] initWithURL:url];
@@ -30,5 +39,5 @@ extern "C" int RiseOnAuthOpenAccountHelp(const char *rawUrl) {
 #if !__has_feature(objc_arc)
     [browser release];
 #endif
-    return 1;
+    completed(request, 1);
 }
