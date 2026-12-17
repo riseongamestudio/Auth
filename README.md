@@ -59,7 +59,7 @@ The source below targets 5.0.0. Confirm that this version and its exact prerequi
     }
   ],
   "dependencies": {
-    "com.riseon.auth": "5.0.0"
+    "com.riseon.auth": "5.0.1"
   }
 }
 ```
@@ -84,7 +84,7 @@ GameKit 4.1.0 resolves Core 3.3.0 transitively; Core declares no package depende
 
 The `RiseOn.Auth.GameKit` assembly compiles only when the corresponding SDK is installed and iOS is selected. Its internal factory registers before Boot; getters never authenticate. Missing or wrong SDK versions produce blocking issues with installation instructions. Auth does not install packages or substitute Editor simulation in a Player. Install the hosted version pair only after its registry metadata and native artifact hashes have been verified. Registry resolution does not replace native iOS build and device validation.
 
-Developers can use `https://github.com/riseongamestudio/Auth.git` as a Git package URL; dependencies still resolve through the project manifest and registries. Local development uses `"com.riseon.auth": "file:D:/path/to/Auth"`.
+Developers can use `https://github.com/riseongamestudio/Auth.git` as a Git package URL; dependencies still resolve through the project manifest and registries. Local development uses `"com.riseon.auth": "5.0.1"`.
 
 ## Before Google Play Games is set up
 
@@ -202,3 +202,13 @@ The native bridge preserves the provider error domain and raw status code when s
 ## License
 
 RiseOn code uses [MIT](LICENSE.md). Distributors retain the vendor SDK licenses, Apache-2.0 notices, and applicable Google/Apple service terms. This package does not contain vendor binaries.
+
+Local package folder: `Packages/com.riseon.auth` or a local package checkout containing this package folder.
+
+Dependency installation sources: com.riseon.bootstrap, com.riseon.debug, com.riseon.core, com.google.play.games and Unity module dependencies are declared in package.json and resolved from their configured registries or OpenUPM.
+
+Git: https://github.com/riseongamestudio/Auth.git
+Local: file:../Auth
+
+Git: https://github.com/riseongamestudio/Auth.git
+Local: file:../Auth

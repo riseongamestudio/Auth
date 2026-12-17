@@ -1,6 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+
 Package developers follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
+
+## [5.0.1] - 2026-12-17
+
+- Update the Unity 6.7 dependency closure.
 
 ## [5.0.0] - 2026-12-17
 
