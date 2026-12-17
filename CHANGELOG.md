@@ -1,5 +1,10 @@
 # Changelog
 
+## [5.0.4] - 2026-12-18
+- Use Debug 5.0.6, which keeps Input System installation with the consumer project.
+
+- Use Bootstrap 6.0.2, removing the obsolete Unity 6000.7 UGUI edge from Auth's dependency closure.
+
 ## [5.0.3] - 2026-12-18
 
 - Publish against Debug 5.0.5 while retaining the Unity 6.7 dependency closure.
