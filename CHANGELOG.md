@@ -1,6 +1,9 @@
 # Changelog
 
-## [Unreleased]
+## [5.0.2] - 2026-12-18
+
+- Publish the clean Unity 6.7 dependency closure.
+
 
 
 Package developers follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
