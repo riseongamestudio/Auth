@@ -2,9 +2,11 @@
 
 Package developers follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
-## [Unreleased]
+## [5.0.0] - 2026-12-17
 
 - **Breaking:** Unity 6000.7.0f1 is now the minimum supported Editor version.
+
+- **Breaking:** Auth now requires Core 8.0.0, Bootstrap 6.0.0 and Debug 5.0.0. The package has no compatibility aliases for the previous graph.
 
 ### Changed
 
