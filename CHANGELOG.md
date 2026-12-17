@@ -4,6 +4,16 @@ Package developers follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-17
+
+### Changed
+
+- The Auth settings page places Bootstrap navigation before platform setup. Open Bootstrap opens the shared profile settings and ends the current GUI event.
+
+### Fixed
+
+- Reject a completed authentication result as StaleSession when an inline state observer disposes or replaces its session, signs out, or changes the authorization generation. Same-generation retries and profile updates keep their existing behavior.
+
 ## [4.0.0] - 2026-12-17
 
 ### Added

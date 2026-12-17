@@ -41,7 +41,7 @@ Windows projects use Auth's default dependencies for Android development and sim
 
 ## Installation
 
-The source below targets 4.0.0. Confirm that this version and its exact prerequisites are served before changing a consumer manifest; a local Sandbox package is not a published release. Once served, add the package through the RiseOn registry:
+The source below targets 4.0.1. Confirm that this version and its exact prerequisites are served before changing a consumer manifest; a local Sandbox package is not a published release. Once served, add the package through the RiseOn registry:
 
 <!-- riseon:self-install -->
 ```json
@@ -59,7 +59,7 @@ The source below targets 4.0.0. Confirm that this version and its exact prerequi
     }
   ],
   "dependencies": {
-    "com.riseon.auth": "4.0.0"
+    "com.riseon.auth": "4.0.1"
   }
 }
 ```
@@ -108,7 +108,7 @@ A game settings button can call `ConnectAsync`. Concurrent callers share one att
 
 1. Open **Project Settings > RiseOn > Auth**, review Issues, and use the vendor setup buttons.
 2. After Google setup, choose **Google profile creation** in Project Settings > RiseOn > Auth. The manifest is authoritative: absent or literal `false` uses Google default; literal `true` defers its automatic profile creation prompt. Checking setup, import, and settings activation only read the policy and retain existing explicit suppression. **Use Google profile creation default** removes the override; **Defer Google profile creation** writes `true`. Both explicit choices support Undo/redo and refuse stale or externally changed manifests. Malformed or duplicate metadata blocks validation and must be corrected in the vendor manifest. Neither choice forces interactive sign-in on launch.
-3. Include Auth in the boot plan. Consumers declare `Requires(AuthSdk.Boot)` against the shared singleton. SignedIn returns Succeeded; LocalOnly returns Degraded and allows dependents. **Open boot plan** opens Bootstrap; Auth has no separate schedule asset.
+3. Include Auth in the boot plan. Consumers declare `Requires(AuthSdk.Boot)` against the shared singleton. SignedIn returns Succeeded; LocalOnly returns Degraded and allows dependents. **Open Bootstrap** in the Bootstrap section above Platform setup opens **Project Settings > RiseOn > Bootstrap**; Auth has no separate schedule asset.
 4. Observe state and dispatch service operations only while SignedIn.
 
 ```csharp
