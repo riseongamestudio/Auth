@@ -17,7 +17,7 @@ jobs:
       - run: dotnet run --project Generator~/Tests/AnalyzerChecks.csproj -c Release --no-restore
       - uses: actions/checkout@v4
         with:
-          repository: riseongamestudio/Friends
+          repository: riseongamestudio/Friend
           ref: 1bab29d27b6a5867c86cf00a948b73a926cc4d40
           path: .contract-friends
           persist-credentials: false

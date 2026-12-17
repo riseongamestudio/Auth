@@ -108,7 +108,7 @@ namespace RiseOn.Auth {
             foreach (var observer in observers.ToArray()) observer.Deliver(snapshot);
             return snapshot;
         }
-        private AuthResult<AuthState> Outcome(AuthState state = null) { state ??= State; return state.Status is AuthStatus.Failed || state.Error?.Code is AuthCode.Unsupported ? AuthResult<AuthState>.Failure(state.Error) : AuthResult<AuthState>.Success(state); }
+        private AuthResult<AuthState> Outcome(AuthState state = null) { state ??= State; if (disposed || state.Generation != State.Generation) return AuthResult<AuthState>.Failure(Error(AuthCode.StaleSession, "Connect")); return state.Status is AuthStatus.Failed || state.Error?.Code is AuthCode.Unsupported ? AuthResult<AuthState>.Failure(state.Error) : AuthResult<AuthState>.Success(state); }
         private AuthError Error(AuthCode code, string operation) { return new(code, operation, adapter.Platform, code.ToString()); }
         private NativeState Fault(Exception error, string operation) { return new(error: new(AuthCode.Configuration, operation, adapter.Platform, error.Message, error.GetType().FullName)); }
         public void Dispose() {

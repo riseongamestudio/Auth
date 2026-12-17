@@ -7,7 +7,10 @@ using UnityEngine;
 internal static class Program {
     private static int checks;
     private static void Check(bool value, string name) { if (!value) throw new Exception(name); ++checks; }
-    public static async Task Main() {
+    public static async Task<int> Main() {
+        try { await Run(); return 0; } catch (Exception error) { Console.Error.WriteLine(error); return 1; }
+    }
+    private static async Task Run() {
         SynchronizationContext.SetSynchronizationContext(new InlineContext()); AuthThread.Capture();
         int calls = 0;
         Task<AuthResult<AuthAccountHelpPresentation>> Launch(AuthPlatform platform, string url) {
@@ -46,7 +49,7 @@ internal static class Program {
         Application.platform = RuntimePlatform.IPhonePlayer;
         Check(AccountHelpNative.Platform == AuthPlatform.IOS, "iOS Player platform");
         var ios = await AccountHelpNative.OpenAsync(AuthPlatform.IOS, AccountHelp.IosUrl);
-        Check(ios.Value == AuthAccountHelpPresentation.SystemBrowser && Application.opened == AccountHelp.IosUrl, "missing Safari plugin uses system URL fallback");
+        Check(!ios.Succeeded && ios.Error.Code == AuthCode.Unavailable && Application.opened == null, "missing Safari plugin reports unavailable without optimistic fallback");
 #else
         Check((await AccountHelpNative.OpenAsync(AuthPlatform.Unsupported, "ignored")).Error.Code == AuthCode.Unsupported, "unsupported adapter does not launch");
 #endif

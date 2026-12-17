@@ -11,7 +11,7 @@ Unity developers use `com.riseon.auth` to connect Google Play Games v2 on Androi
 - [Quick start](#quick-start)
 - [Account management help](#account-management-help)
 - [AI setup and feedback](#ai-setup-and-feedback)
-- [Upgrading to 4.0.0](#upgrading-to-400)
+- [Current integration contract](#current-integration-contract)
 - [Manual startup scaffolds](#manual-startup-scaffolds)
 - [Components](#components)
 - [Change log](#change-log)
@@ -22,18 +22,18 @@ Unity developers use `com.riseon.auth` to connect Google Play Games v2 on Androi
 
 | Dependency | Version | Source | Purpose |
 |---|---|---|---|
-| Unity | 6000.3 | Unity Hub | Editor, Android, iOS; desktop returns Unsupported |
+| Unity | 6000.7.0f1 | Unity Hub | Editor, Android, iOS; desktop returns Unsupported |
 | Odin Inspector | Project license | Asset Store; enable `ODIN_INSPECTOR` | Assembly gates and Editor controls |
-| `com.riseon.bootstrap` | 5.0.0 | RiseOn registry | Boot steps and startup ordering |
-| `com.riseon.debug` | 4.0.0 | RiseOn registry | Developer tools and the current Editor build request |
-| `com.riseon.core` | 7.0.0 | RiseOn registry | Editor controls and CodeRename |
-| `com.google.play.games` | 2.3.0 | RiseOn registry | Play Games v2 on Android |
+| `com.riseon.bootstrap` | 6.0.0 | RiseOn registry | Boot steps and startup ordering |
+| `com.riseon.debug` | 5.0.0 | RiseOn registry | Developer tools and the current Editor build request |
+| `com.riseon.core` | 8.0.0 | RiseOn registry | Editor controls and CodeRename |
+| `com.google.play.games` | 2.3.0 | OpenUPM | Play Games v2 on Android |
 | `com.unity.modules.uielements` | 1.0.0 | Unity module | Runtime UI |
 | `com.unity.modules.unitywebrequesttexture` | 1.0.0 | Unity module | Photo downloads |
 | `com.unity.modules.imageconversion` | 1.0.0 | Unity module | Managed photo bytes |
 | `com.unity.modules.androidjni` | 1.0.0 | Unity module | Android bridge |
-| `com.apple.unityplugin.gamekit` | 4.1.0 | Install separately on macOS | Authentication and Game Center |
-| `com.apple.unityplugin.core` | 3.3.0 | Install separately on macOS | Apple native interop |
+| `com.apple.unityplugin.gamekit` | 4.1.0 | RiseOn Apple registry, opt-in on macOS for iOS | Authentication and Game Center |
+| `com.apple.unityplugin.core` | 3.3.0 | Transitive dependency of GameKit 4.1.0 | Apple native interop |
 
 Android developers set the minimum SDK to API 24 or later. Once the service is registered, run Google setup with the numeric Play Console app ID and configure the game's signing and testers. iOS developers enable Apple.GameKit and automatic entitlements in Apple Build Settings; console and provisioning still require a real build check.
 
@@ -41,7 +41,7 @@ Windows projects use Auth's default dependencies for Android development and sim
 
 ## Installation
 
-The source below targets 4.0.0. Confirm that this version and its exact prerequisites are served before changing a consumer manifest; a local Sandbox package is not a published release. Once served, add the package through the RiseOn registry:
+The source below targets 5.0.0. Confirm that this version and its exact prerequisites are served before changing a consumer manifest; a local Sandbox package is not a published release. Once served, add the package through the RiseOn registry:
 
 <!-- riseon:self-install -->
 ```json
@@ -50,33 +50,39 @@ The source below targets 4.0.0. Confirm that this version and its exact prerequi
     {
       "name": "RiseOn",
       "url": "https://upm.riseongamestudio.com",
-      "scopes": ["com.riseon", "com.google.play.games", "com.apple.unityplugin"]
+      "scopes": ["com.riseon"]
     },
     {
       "name": "OpenUPM",
       "url": "https://package.openupm.com",
-      "scopes": ["com.google", "com.cysharp", "com.annulusgames"]
+      "scopes": ["com.google.play.games", "com.google.external-dependency-manager", "com.cysharp", "com.annulusgames"]
     }
   ],
   "dependencies": {
-    "com.riseon.auth": "4.0.0"
+    "com.riseon.auth": "5.0.0"
   }
 }
 ```
 <!-- /riseon:self-install -->
 
-Play Games 2.3.0 comes from [GooglePlayGamesMirror](https://github.com/riseongamestudio/GooglePlayGamesMirror), preserving vendor source, GUIDs, license, and notices. The specific `com.google.play.games` scope keeps EDM4U on OpenUPM; do not redirect all of `com.google` to RiseOn or import another EDM4U DLL.
+Play Games 2.3.0 is available directly from [OpenUPM](https://openupm.com/packages/com.google.play.games/). Its declared EDM4U dependency remains on OpenUPM. An existing `com.google` scope on OpenUPM covers both packages. Keep the more specific `com.google.firebase` scope on RiseOn if your project uses Firebase. Remove any `com.google.play.games` scope from RiseOn when migrating. Do not import a second Play Games or EDM4U copy. Google setup continues to use the [official vendor plugin](https://github.com/playgameservices/play-games-plugin-for-unity).
 
-Maintainers create the Google UPM artifact from `Assets/GooglePlayGames/com.google.play.games` in the 2.3.0 unitypackage, preserving metadata and notices. Build Apple native libraries with the vendor's `python3 build.py -p Core GameKit`; unbuilt C# source is insufficient for iOS. See the [Google source](https://github.com/playgameservices/play-games-plugin-for-unity) and [Apple 27.0 source](https://github.com/apple/unityplugins/tree/27.0).
-
-On macOS, add the following served artifacts or local tarballs with build provenance. The `RiseOn.Auth.GameKit` assembly compiles only when the corresponding SDK is installed and iOS is selected. Its internal factory registers before Boot; getters never authenticate. Missing or wrong SDK versions produce blocking issues with installation instructions. Auth does not install packages or substitute Editor simulation in a Player.
+For iOS development on macOS only, opt in to the hosted Apple packages. Add `com.apple.unityplugin` to the existing RiseOn registry scopes and GameKit to `dependencies`. The example shows the combined RiseOn entry. Preserve the project's other registries and dependencies:
 
 ```json
 {
-  "com.apple.unityplugin.gamekit": "4.1.0",
-  "com.apple.unityplugin.core": "3.3.0"
+  "scopedRegistries": [
+    { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.apple.unityplugin"] }
+  ],
+  "dependencies": {
+    "com.apple.unityplugin.gamekit": "4.1.0"
+  }
 }
 ```
+
+GameKit 4.1.0 resolves Core 3.3.0 transitively; Core declares no package dependencies. These ARM64 builds target iOS 15 or later, including the simulator, and macOS 12 or later on Apple silicon. They retain Apple's metadata and licenses. A local Apple source checkout or manual tarball build is not required for this installation route. Keep Apple Build Settings, Game Center entitlements, provisioning and native iOS validation as separate requirements. Do not add Apple packages to Windows projects: Android development and both Editor simulations remain available without them.
+
+The `RiseOn.Auth.GameKit` assembly compiles only when the corresponding SDK is installed and iOS is selected. Its internal factory registers before Boot; getters never authenticate. Missing or wrong SDK versions produce blocking issues with installation instructions. Auth does not install packages or substitute Editor simulation in a Player. Install the hosted version pair only after its registry metadata and native artifact hashes have been verified. Registry resolution does not replace native iOS build and device validation.
 
 Developers can use `https://github.com/riseongamestudio/Auth.git` as a Git package URL; dependencies still resolve through the project manifest and registries. Local development uses `"com.riseon.auth": "file:D:/path/to/Auth"`.
 
@@ -108,7 +114,7 @@ A game settings button can call `ConnectAsync`. Concurrent callers share one att
 
 1. Open **Project Settings > RiseOn > Auth**, review Issues, and use the vendor setup buttons.
 2. After Google setup, choose **Google profile creation** in Project Settings > RiseOn > Auth. The manifest is authoritative: absent or literal `false` uses Google default; literal `true` defers its automatic profile creation prompt. Checking setup, import, and settings activation only read the policy and retain existing explicit suppression. **Use Google profile creation default** removes the override; **Defer Google profile creation** writes `true`. Both explicit choices support Undo/redo and refuse stale or externally changed manifests. Malformed or duplicate metadata blocks validation and must be corrected in the vendor manifest. Neither choice forces interactive sign-in on launch.
-3. Include Auth in the boot plan. Consumers declare `Requires(AuthSdk.Boot)` against the shared singleton. SignedIn returns Succeeded; LocalOnly returns Degraded and allows dependents. **Open boot plan** opens Bootstrap; Auth has no separate schedule asset.
+3. Include Auth in the boot plan. Consumers declare `Requires(AuthSdk.Boot)` against the shared singleton. SignedIn returns Succeeded; LocalOnly returns Degraded and allows dependents. **Open Bootstrap** in the Bootstrap section above Platform setup opens **Project Settings > RiseOn > Bootstrap**; Auth has no separate schedule asset.
 4. Observe state and dispatch service operations only while SignedIn.
 
 ```csharp
@@ -140,9 +146,9 @@ Editor validators in Achievement.Cloud and Leaderboard read `AuthBuild.AllowsNot
 
 Call `await AuthSdk.OpenAccountHelpAsync(token)` from an explicit game settings action. It works before Auth Boot or sign-in and returns `AuthResult<AuthAccountHelpPresentation>`. Android opens Google's official per-game Play Games account instructions using a browser-owned Custom Tab; iOS presents Apple's official Game Center instructions using `SFSafariViewController`. A supported system-browser fallback returns `SystemBrowser`; an accepted overlay returns `Overlay`. The page and account selection remain under platform control.
 
-Completion acknowledges dispatch, without waiting for dismissal or proving an account change. Cancellation before dispatch opens nothing; cancellation afterwards ends only that caller's wait. An existing iOS presentation reports Unavailable. Editor and unsupported platforms return Unsupported. The Android library includes its browser queries and the iOS postprocessor weak-links SafariServices; preserve their native files and importer metadata on upgrade.
+Completion acknowledges overlay dispatch or a successful native system-browser open, without waiting for dismissal or proving an account change. Cancellation before dispatch opens nothing; cancellation afterwards ends only that caller's wait. An existing iOS presentation reports Unavailable. Editor and unsupported platforms return Unsupported. The Android library includes its browser queries and the iOS postprocessor weak-links SafariServices; preserve their native files and importer metadata on upgrade.
 
-The iOS system-browser fallback uses Unity's void `Application.OpenURL` API. Its successful result acknowledges that launch request; it cannot confirm that the operating system opened a browser or that the page loaded.
+The iOS system-browser fallback reports `SystemBrowser` only after UIKit confirms the URL opened. A rejected open or missing native plugin returns Unavailable. Browser acceptance does not prove that the page loaded. An inactive iOS app returns Unavailable without presenting over a background game.
 
 Show the returned error as feedback if dispatch fails. On return, continue observing `AuthSdk.State` and validate the actual native session before dependent service operations. A Play Games gamer name is not a Google account email. This API does not choose a principal, sign out, transfer cloud ownership or migrate progress.
 
@@ -152,7 +158,7 @@ The Core AI service discovers provider `auth` and typed mutation `auth.google.pr
 
 Use Core's returned status and bounded message as operation feedback: `applied` reports an observed change, `noOp` preserves existing bytes, `stalePlan` requires a fresh preview, and `needsInput` requires valid setup. `partialFailure` can carry `changed=true` when a file replacement succeeded before import or Undo failed; inspect locally before retrying. Never substitute a generic success toast or relay raw vendor exceptions, settings XML, app IDs or credentials through AI diagnostics.
 
-## Upgrading to 4.0.0
+## Current integration contract
 
 Keep `com.riseon.auth`, namespace `RiseOn.Auth`, `AuthSdk`, and existing Auth asset GUIDs. Migrate former shared Utility/Utils references to `RiseOn.Core` / `RiseOn.Core.Editor` and Bootstrapper references to `RiseOn.Bootstrap`, matching the exact package prerequisites above. Auth keeps one `AuthSdk.Boot` singleton and uses Bootstrap's existing profile settings; do not create another Auth schedule asset. New callers use `Requires(AuthSdk.Boot)`.
 

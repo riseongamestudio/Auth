@@ -23,3 +23,6 @@ namespace UnityEngine {
 namespace UnityEngine.Scripting {
     public sealed class PreserveAttribute : Attribute { }
 }
+namespace AOT {
+    public sealed class MonoPInvokeCallbackAttribute : Attribute { public MonoPInvokeCallbackAttribute(Type type) { } }
+}

@@ -2,6 +2,7 @@
 using System.Threading.Tasks;
 using UnityEngine;
 #if UNITY_IOS && !UNITY_EDITOR
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 #endif
 
@@ -27,14 +28,15 @@ namespace RiseOn.Auth {
 #endif
 #if UNITY_IOS && !UNITY_EDITOR
             if (platform == AuthPlatform.IOS) {
-                int route;
-                try { route = RiseOnAuthOpenAccountHelp(url); }
-                catch (DllNotFoundException) { route = 0; }
-                catch (EntryPointNotFoundException) { route = 0; }
-                if (route == 1) return Task.FromResult(AuthResult<AuthAccountHelpPresentation>.Success(AuthAccountHelpPresentation.Overlay));
-                if (route < 0) return Task.FromResult(AccountHelp.Failure(platform, AuthCode.Unavailable, "Another native presentation is active. Close it before opening account help."));
-                Application.OpenURL(url);
-                return Task.FromResult(AuthResult<AuthAccountHelpPresentation>.Success(AuthAccountHelpPresentation.SystemBrowser));
+                var request = ++nextRequest;
+                var completion = new TaskCompletionSource<AuthResult<AuthAccountHelpPresentation>>();
+                pending.Add(request, completion);
+                try { RiseOnAuthPresentAccountHelp(url, request, nativeCallback); }
+                catch (Exception) {
+                    pending.Remove(request);
+                    completion.TrySetResult(AccountHelp.Failure(platform, AuthCode.Unavailable, "The native account-help browser could not be launched. Verify the iOS plugin is included."));
+                }
+                return completion.Task;
             }
 #endif
             return Task.FromResult(AccountHelp.Failure(platform, AuthCode.Unsupported, "Account help requires a native Android or iOS Player."));
@@ -54,8 +56,24 @@ namespace RiseOn.Auth {
         }
 #endif
 #if UNITY_IOS && !UNITY_EDITOR
+        private delegate void NativeCallback(long request, int route);
+        private static readonly NativeCallback nativeCallback = Complete;
+        private static readonly Dictionary<long, TaskCompletionSource<AuthResult<AuthAccountHelpPresentation>>> pending = new();
+        private static long nextRequest;
+        [AOT.MonoPInvokeCallback(typeof(NativeCallback))]
+        private static void Complete(long request, int route) {
+            AuthThread.Post(() => {
+                if (!pending.TryGetValue(request, out var completion)) return;
+                pending.Remove(request);
+                completion.TrySetResult(route == 1 || route == 2
+                    ? AuthResult<AuthAccountHelpPresentation>.Success(route == 1 ? AuthAccountHelpPresentation.Overlay : AuthAccountHelpPresentation.SystemBrowser)
+                    : AccountHelp.Failure(AuthPlatform.IOS, AuthCode.Unavailable, route < 0
+                        ? "Account help requires an active app without another native presentation. Close it and try again."
+                        : "No browser accepted account help."));
+            });
+        }
         [DllImport("__Internal")]
-        private static extern int RiseOnAuthOpenAccountHelp(string url);
+        private static extern void RiseOnAuthPresentAccountHelp(string url, long request, NativeCallback completed);
 #endif
     }
 }
