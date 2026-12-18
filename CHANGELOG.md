@@ -1,5 +1,9 @@
 # Changelog
 
+## [5.0.10] - 2026-12-18
+
+- Require Odin Inspector 4.1 and the corrected Unity 6.7 dependency closure.
+
 ## [5.0.7] - 2026-12-18
 
 - Publish with the corrected UPM release workflow pin.

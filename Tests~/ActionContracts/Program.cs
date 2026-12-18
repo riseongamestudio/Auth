@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using System.Text.RegularExpressions;
@@ -88,7 +88,7 @@ internal static class Program {
 
         static List<string> CheckProfile(Pack pack, string root, Dictionary<string, string> sources, Dictionary<string, string> docs, string profile) {
             var errors = new List<string>();
-            var options = new CSharpParseOptions(preprocessorSymbols: new[] { profile, "ODIN_INSPECTOR_4", "DEBUG_TOOLS" });
+            var options = new CSharpParseOptions(preprocessorSymbols: new[] { profile, "ODIN_INSPECTOR_4_1", "DEBUG_TOOLS" });
             var trees = sources.Select(pair => CSharpSyntaxTree.ParseText(pair.Value, options, pair.Key)).ToArray();
             foreach (var tree in trees) errors.AddRange(tree.GetDiagnostics().Where(d => d.Severity is DiagnosticSeverity.Error).Select(d => d.ToString()));
             // Only the local constant symbols are needed; Unity and vendor assemblies are not loaded.

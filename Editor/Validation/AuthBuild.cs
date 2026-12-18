@@ -1,4 +1,4 @@
-﻿using RiseOn.Debug;
+﻿﻿﻿using RiseOn.Debug;
 using RiseOn.Debug.Editor;
 
 namespace RiseOn.Auth.Editor {

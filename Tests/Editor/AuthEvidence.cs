@@ -1,4 +1,4 @@
-using System;
+﻿﻿using System;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -16,7 +16,7 @@ namespace RiseOn.Auth.Tests {
                 foreach (var target in new[] { BuildTarget.Android, BuildTarget.iOS }) {
                     var folder = System.IO.Path.Combine(Output, target.ToString()); Directory.CreateDirectory(folder);
                     var result = PlayerBuildInterface.CompilePlayerScripts(new ScriptCompilationSettings {
-                        target = target, group = BuildPipeline.GetBuildTargetGroup(target), extraScriptingDefines = new[] { "ODIN_INSPECTOR_4" }
+                        target = target, group = BuildPipeline.GetBuildTargetGroup(target), extraScriptingDefines = new[] { "ODIN_INSPECTOR_4_1" }
                     }, folder);
                     var names = result.assemblies?.ToArray() ?? Array.Empty<string>();
                     File.WriteAllLines(System.IO.Path.Combine(folder, "assemblies.txt"), names);

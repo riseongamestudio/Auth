@@ -1,4 +1,4 @@
-﻿#if UNITY_IOS
+﻿﻿﻿#if UNITY_IOS
 using System;
 using System.Threading.Tasks;
 using Apple.Core.Runtime;
