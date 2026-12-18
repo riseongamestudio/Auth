@@ -11,7 +11,7 @@
     "Editor"
   ],
   "defineConstraints": [
-    "ODIN_INSPECTOR",
+    "ODIN_INSPECTOR_4_1",
     "AUTH_SUPPORT_GAMEKIT",
     "AUTH_SUPPORT_APPLE_CORE",
     "UNITY_EDITOR_OSX",
