@@ -1,5 +1,9 @@
 # Changelog
 
+## [5.0.6] - 2026-12-18
+
+- Pin the UPM release tooling used for the served package artifact.
+
 ## [5.0.5] - 2026-12-18
 
 - Publish the Odin Inspector 4 and Unity 6.7 dependency closure.
