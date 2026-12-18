@@ -1,5 +1,9 @@
 # Changelog
 
+## [5.0.7] - 2026-12-18
+
+- Publish with the corrected UPM release workflow pin.
+
 ## [5.0.6] - 2026-12-18
 
 - Pin the UPM release tooling used for the served package artifact.
