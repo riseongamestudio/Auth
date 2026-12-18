@@ -5,7 +5,7 @@ using System.Linq;
 using System.Xml.Linq;
 using GooglePlayGames;
 using GooglePlayGames.Editor;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -13,7 +13,7 @@ using UnityEditor.Build.Reporting;
 namespace RiseOn.Auth.Editor {
     internal sealed class AuthValidation : IPreprocessBuildWithReport {
         internal const string Manifest = "Assets/Plugins/Android/GooglePlayGamesManifest.androidlib/AndroidManifest.xml";
-        internal const string Suppression = "com.google.android.gms.games.SUPPRESS_GAME_PROFILE_CREATION";
+        internal const string Suppression = AuthProfilePolicy.Metadata;
         internal static readonly XNamespace android = "http://schemas.android.com/apk/res/android";
         internal static Action<List<SettingsIssue>> validateGameKit;
         public int callbackOrder => 0;
@@ -75,6 +75,10 @@ namespace RiseOn.Auth.Editor {
         }
         internal static List<SettingsIssue> AndroidIssues(string appId, XDocument source, bool building) {
             var target = BuildTarget.Android; var issues = new List<SettingsIssue>();
+            // Invalid explicit policy is not an absent-service configuration, even before registration.
+            if (source?.Root?.Descendants("meta-data").Any(item => (string)item.Attribute(android + "name") == Suppression) == true &&
+                !AuthProfilePolicy.TryRead(source, out _, out var explicitPolicyError))
+                return new() { new(target, true, explicitPolicyError, "Open Google setup", OpenGoogle) };
             if (IsNotSetUp(appId, source) && (!building || AuthBuild.AllowsNotSetUp)) {
                 issues.Add(building ? new(target, !AuthBuild.AllowsNotSetUp, NotSetUpMessage, "Open Google setup", OpenGoogle) : SettingsIssue.Info(NotSetUpMessage, "Open Google setup", OpenGoogle));
                 return issues;
@@ -85,7 +89,7 @@ namespace RiseOn.Auth.Editor {
                 issues.Add(new(target, true, "Google's generated Android manifest is missing. Run the vendor setup tool first.", "Open Google setup", OpenGoogle));
             else {
                 if (!MatchesAppId(source, appId)) issues.Add(new(target, true, "Google manifest app ID does not match PlayGamesSettings. Run the vendor setup tool; Auth does not copy or repair app IDs.", "Open Google setup", OpenGoogle));
-                if (!Suppressed(source)) issues.Add(new(target, true, "Choose " + AuthActions.ApplySuppression + " to update Google's Android manifest. This only defers profile creation; automatic sign-in, welcome UI, and Play Games history remain possible.", AuthActions.ApplySuppression, Apply));
+                if (!AuthProfilePolicy.TryRead(source, out _, out var policyError)) issues.Add(new(target, true, policyError, "Open Google setup", OpenGoogle));
             }
             return issues;
         }
@@ -105,17 +109,9 @@ namespace RiseOn.Auth.Editor {
             value = System.Text.RegularExpressions.Regex.Replace(value, @"\\u([0-9a-fA-F]{4})", match => ((char)Convert.ToInt32(match.Groups[1].Value, 16)).ToString());
             return value.Trim() == appId;
         }
-        internal static bool Suppressed(XDocument document) {
-            var entries = document.Root?.Element("application")?.Elements("meta-data").Where(item => (string)item.Attribute(android + "name") is Suppression).ToArray();
-            return entries?.Length is 1 && (string)entries[0].Attribute(android + "value") is "true";
-        }
-        internal static void Apply() { AuthManifestEdit.Apply(); }
-        internal static void Apply(XDocument document) {
-            var application = document.Root?.Element("application") ?? throw new InvalidOperationException("Run Google setup to create its manifest first.");
-            var entries = application.Elements("meta-data").Where(item => (string)item.Attribute(android + "name") is Suppression).ToArray();
-            foreach (var entry in entries) entry.Remove();
-            application.Add(new XElement("meta-data", new XAttribute(android + "name", Suppression), new XAttribute(android + "value", "true")));
-        }
+        internal static bool Suppressed(XDocument document) => AuthProfilePolicy.TryRead(document, out var policy, out _) && policy == AuthProfileCreation.Defer;
+        internal static void Apply(AuthProfileCreation policy, string expected = null) { AuthManifestEdit.Apply(policy, expected); }
+        internal static void Apply(XDocument document, AuthProfileCreation policy) { AuthProfilePolicy.Set(document, policy); }
         internal static void OpenGoogle() { GPGSAndroidSetupUI.MenuItemFileGPGSAndroidSetup(); }
         internal static void OpenApple() {
             if (UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().Any(package => package.name is "com.apple.unityplugin.gamekit")) SettingsService.OpenProjectSettings("Project/Apple Build Settings");

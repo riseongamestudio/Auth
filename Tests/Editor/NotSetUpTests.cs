@@ -21,7 +21,7 @@ namespace RiseOn.Auth.Tests {
                 ("ID only in manifest", "", Manifest("123"), 1),
                 ("mismatch", "123", Manifest("456", true), 1),
                 ("nonnumeric", "wrong", Manifest("wrong", true), 1),
-                ("missing suppression", "123", Manifest("123"), 1),
+                ("Google default without suppression", "123", Manifest("123"), 2),
                 ("wrong manifest root", "", XDocument.Parse("<wrong/>"), 1),
                 ("complete", "123", Manifest(@"\u003123", true), 2)
             };

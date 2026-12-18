@@ -37,3 +37,18 @@ jobs:
           AUTH_CONTRACT_FRIENDS: ${{ runner.temp }}/contract-friends
           AUTH_CONTRACT_LEADERBOARD: ${{ runner.temp }}/contract-leaderboard
       - run: dotnet run --project Tests~/AndroidAdapter/AndroidAdapterChecks.csproj -c Release
+  account-help:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ['', UNITY_ANDROID, UNITY_IOS]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.321
+      - run: dotnet run --project Tests~/AccountHelp/AccountHelpChecks.csproj -c Release
+        env:
+          TestPlatform: ${{ matrix.platform }}

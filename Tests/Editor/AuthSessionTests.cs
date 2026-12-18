@@ -128,13 +128,13 @@ namespace RiseOn.Auth.Tests {
         }
         [Test] public void ApplyOnlyChangesOwnedMetadataAndIsIdempotent() {
             var document = XDocument.Parse("<manifest xmlns:android='http://schemas.android.com/apk/res/android'><application><meta-data android:name='other' android:value='keep'/></application></manifest>");
-            AuthValidation.Apply(document); var once = document.ToString(); AuthValidation.Apply(document);
+            AuthValidation.Apply(document, AuthProfileCreation.Defer); var once = document.ToString(); AuthValidation.Apply(document, AuthProfileCreation.Defer);
             Assert.That(document.ToString(), Is.EqualTo(once)); Assert.That(AuthValidation.Suppressed(document), Is.True); Assert.That(once, Does.Contain("keep"));
         }
-        [Test] public void ApplyRepairsDuplicatesAndRefusesMissingVendorManifest() {
+        [Test] public void PolicyRejectsDuplicatesAndMissingVendorManifest() {
             var document = XDocument.Parse("<manifest xmlns:android='http://schemas.android.com/apk/res/android'><application><meta-data android:name='"+AuthValidation.Suppression+"' android:value='false'/><meta-data android:name='"+AuthValidation.Suppression+"' android:value='true'/></application></manifest>");
-            Assert.That(AuthValidation.Suppressed(document), Is.False); AuthValidation.Apply(document); Assert.That(AuthValidation.Suppressed(document), Is.True);
-            Assert.Throws<InvalidOperationException>(() => AuthValidation.Apply(XDocument.Parse("<manifest/>")));
+            Assert.That(AuthValidation.Suppressed(document), Is.False); var before = document.ToString(); Assert.Throws<InvalidOperationException>(() => AuthValidation.Apply(document, AuthProfileCreation.Defer)); Assert.That(document.ToString(), Is.EqualTo(before));
+            Assert.Throws<InvalidOperationException>(() => AuthValidation.Apply(XDocument.Parse("<manifest/>"), AuthProfileCreation.Defer));
         }
         [Test] public void GetterDoesNotStartAuthentication() {
             Assert.That(AuthSdk.State.Status, Is.EqualTo(AuthStatus.NotStarted));
@@ -150,17 +150,17 @@ namespace RiseOn.Auth.Tests {
             var source = XDocument.Parse("<manifest xmlns:android='http://schemas.android.com/apk/res/android'><application><meta-data android:name='com.google.android.gms.games.APP_ID' android:value='\\u0031234'/></application></manifest>");
             Assert.That(AuthValidation.MatchesAppId(source,"1234"), Is.True); Assert.That(AuthValidation.MatchesAppId(source,"9999"), Is.False);
         }
-        [Test] public void ManifestApplySupportsUndoAndPreservesUnrelatedContent() {
+        [TestCase(false)] [TestCase(true)] public void ManifestApplySupportsUndoAndPreservesUnrelatedContent(bool useDefault) {
             var path = AuthValidation.Manifest;
             var existed = System.IO.File.Exists(path); var original = existed ? System.IO.File.ReadAllBytes(path) : null;
-            var before = "<manifest xmlns:android='http://schemas.android.com/apk/res/android'><application><meta-data android:name='other' android:value='keep'/></application></manifest>";
+            var before = "<manifest xmlns:android='http://schemas.android.com/apk/res/android'><application><meta-data android:name='other' android:value='keep'/>" + (useDefault ? "<meta-data android:name='" + AuthValidation.Suppression + "' android:value='true'/>" : "") + "</application></manifest>";
             try {
                 System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)); System.IO.File.WriteAllText(path,before);
-                UnityEditor.Undo.IncrementCurrentGroup(); AuthValidation.Apply();
-                Assert.That(UnityEditor.Undo.GetCurrentGroupName(), Is.EqualTo(AuthActions.ApplySuppression));
-                Assert.That(AuthValidation.Suppressed(XDocument.Load(path)), Is.True);
+                UnityEditor.Undo.IncrementCurrentGroup(); AuthValidation.Apply(useDefault ? AuthProfileCreation.GoogleDefault : AuthProfileCreation.Defer);
+                Assert.That(UnityEditor.Undo.GetCurrentGroupName(), Is.EqualTo(useDefault ? AuthActions.UseGoogleDefault : AuthActions.DeferProfileCreation));
+                Assert.That(AuthValidation.Suppressed(XDocument.Load(path)), Is.EqualTo(!useDefault));
                 UnityEditor.Undo.PerformUndo(); Assert.That(System.IO.File.ReadAllText(path), Is.EqualTo(before));
-                UnityEditor.Undo.PerformRedo(); Assert.That(AuthValidation.Suppressed(XDocument.Load(path)), Is.True);
+                UnityEditor.Undo.PerformRedo(); Assert.That(AuthValidation.Suppressed(XDocument.Load(path)), Is.EqualTo(!useDefault));
             } finally {
                 foreach (var owner in Resources.FindObjectsOfTypeAll<AuthManifestEdit>()) { UnityEditor.Undo.ClearUndo(owner); UnityEngine.Object.DestroyImmediate(owner); }
                 if (existed) System.IO.File.WriteAllBytes(path,original); else if (System.IO.File.Exists(path)) System.IO.File.Delete(path);

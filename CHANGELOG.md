@@ -2,15 +2,18 @@
 
 Package developers follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
-## [Unreleased]
-
-## [3.1.1] - 2026-12-15
+## [5.0.5] - 2026-12-19
 
 ### Added
 
-- `AuthSdk.OpenAccountHelpAsync` opens official platform account-management instructions without requiring Auth Boot or sign-in. Android prefers browser-owned Custom Tabs and falls back to the system URL handler; iOS presents `SFSafariViewController` and falls back to `Application.OpenURL`.
-- The result distinguishes the accepted presentation (`Overlay` or `SystemBrowser`) from authentication or account changes. Cancellation, native presenter conflicts, and unsupported platforms have explicit results. The API never signs out, selects an account, or changes cloud ownership.
-- Android bridge and managed cancellation/fallback checks cover provider selection, activity lifecycle, and single completion. Documentation records that Back/Close returns to the game and that post-return identity refresh remains the existing Auth resume path.
+- Explicit Google profile creation policy: GoogleDefault removes the override and Defer writes true. Passive reads retain the manifest; malformed or duplicate metadata is rejected. UI callbacks and file replacement reject stale snapshots and preserve unrelated XML with Undo support.
+- Account-management help through `AuthSdk.OpenAccountHelpAsync`, with Android Custom Tabs, iOS Safari overlay, supported browser fallback and retained native importer metadata. Dispatch results do not imply account selection or sign-in.
+- Core AI provider `auth` and strict typed `auth.google.profile-policy.set` preview/apply action, with revision and manifest fingerprint guards, redacted diagnostics, readback and explicit partial-failure feedback.
+
+### Changed
+
+- Migration for `com.riseon.auth@4.0.0`: the package ID remains `com.riseon.auth`. Use namespace `RiseOn.Auth` and `AuthSdk`. Update assembly references and singular RiseOn settings/resource paths together. No compatibility aliases are provided. The migrated source requires Core 7.0.0, Bootstrap 5.0.0 and Debug 4.0.0; shared semantic CodeRename remains owned by Core.
+
 
 ## [3.1.0] - 2026-12-12
 
@@ -38,7 +41,7 @@ Package developers follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0
 ### Changed
 
 - Narrow settings pages ellipsize asset names while preserving full tooltips, click-to-ping, and double-click-to-open.
-- Integrations require served `com.riseon.utils` 5.1.3 or later and `com.riseon.bootstrapper` 3.0.1, as listed in the README.
+- Integrations require served `com.riseon.core` 5.1.3 or later and `com.riseon.bootstrap` 3.0.1, as listed in the README.
 
 ## [2.0.0] - 2026-12-06
 

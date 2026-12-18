@@ -21,29 +21,37 @@ namespace RiseOn.Auth.Editor {
                     try {
                         var actual = File.ReadAllText(AuthValidation.Manifest);
                         if (actual != edit.written) throw new IOException("The Google manifest changed outside this Undo action. Auth will not overwrite it.");
-                        Write(edit.contents); edit.written = edit.contents;
+                        Write(edit.contents, edit.written); edit.written = edit.contents;
                     } catch (Exception error) { UnityEngine.Debug.LogException(error); }
                 }
             }
         }
-        internal static void Apply() {
+        internal static void Apply(AuthProfileCreation policy, string expected = null) {
             var before = File.ReadAllText(AuthValidation.Manifest);
+            if (expected != null && expected != before) throw new IOException("The Google manifest changed since this page refreshed. Check setup before choosing a policy.");
             var document = XDocument.Parse(before, LoadOptions.PreserveWhitespace);
-            AuthValidation.Apply(document);
+            var original = document.ToString();
+            AuthValidation.Apply(document, policy);
             var after = document.ToString();
-            if (before == after) return;
+            if (original == after) return;
             var edit = Resources.FindObjectsOfTypeAll<AuthManifestEdit>().FirstOrDefault();
             if (edit == null) { edit = CreateInstance<AuthManifestEdit>(); edit.hideFlags = HideFlags.HideAndDontSave; }
             if (edit.written != before) { Undo.ClearUndo(edit); edit.contents = edit.written = before; }
             var group = Undo.GetCurrentGroup();
-            Undo.RegisterCompleteObjectUndo(edit, AuthActions.ApplySuppression);
-            try { Write(after); edit.contents = edit.written = after; Undo.CollapseUndoOperations(group); }
+            Undo.RegisterCompleteObjectUndo(edit, policy == AuthProfileCreation.GoogleDefault ? AuthActions.UseGoogleDefault : AuthActions.DeferProfileCreation);
+            try { Write(after, before); edit.contents = edit.written = after; Undo.CollapseUndoOperations(group); }
             catch { edit.contents = before; Undo.RevertAllDownToGroup(group); throw; }
         }
 
-        private static void Write(string contents) {
-            var temporary = AuthValidation.Manifest + ".auth-tmp";
-            try { File.WriteAllBytes(temporary, Encoding.UTF8.GetBytes(contents)); File.Replace(temporary, AuthValidation.Manifest, null); }
+        private static void Write(string contents, string expected) {
+            var temporary = AuthValidation.Manifest + ".auth-" + Guid.NewGuid().ToString("N") + ".tmp";
+            try {
+                using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
+                    var bytes = Encoding.UTF8.GetBytes(contents); stream.Write(bytes, 0, bytes.Length);
+                }
+                if (File.ReadAllText(AuthValidation.Manifest) != expected) throw new IOException("The Google manifest changed outside this action. Auth will not overwrite it.");
+                File.Replace(temporary, AuthValidation.Manifest, null);
+            }
             finally { if (File.Exists(temporary)) File.Delete(temporary); }
             AssetDatabase.ImportAsset(AuthValidation.Manifest);
         }
