@@ -1,7 +1,6 @@
 name: Release
 on:
-  push:
-    tags: ["**"]
+  push:\n    tags: ["**"]\n  workflow_dispatch:
 permissions:
   contents: write
 jobs:
