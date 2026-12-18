@@ -1,4 +1,4 @@
-﻿using System.Runtime.CompilerServices;
+﻿﻿using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("RiseOn.Auth.Tests")]
 [assembly: InternalsVisibleTo("RiseOn.Auth.PlayTests")]
 [assembly: InternalsVisibleTo("RiseOn.Auth.GameKit.Editor")]
