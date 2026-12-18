@@ -59,7 +59,7 @@ The source below targets 5.0.3. Confirm that this version and its exact prerequi
     }
   ],
   "dependencies": {
-    "com.riseon.auth": "5.0.3"
+    "com.riseon.auth": "5.0.10"
   }
 }
 ```
