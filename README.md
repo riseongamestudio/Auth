@@ -23,7 +23,7 @@ Unity developers use `com.riseon.auth` to connect Google Play Games v2 on Androi
 | Dependency | Version | Source | Purpose |
 |---|---|---|---|
 | Unity | 6000.7.0f1 | Unity Hub | Editor, Android, iOS; desktop returns Unsupported |
-| Odin Inspector | Project license | Asset Store; enable `ODIN_INSPECTOR` | Assembly gates and Editor controls |
+| Odin Inspector | Project license | Asset Store; enable `ODIN_INSPECTOR_4` | Assembly gates and Editor controls |
 | `com.riseon.bootstrap` | 6.0.0 | RiseOn registry | Boot steps and startup ordering |
 | `com.riseon.debug` | 5.0.0 | RiseOn registry | Developer tools and the current Editor build request |
 | `com.riseon.core` | 8.0.0 | RiseOn registry | Editor controls and CodeRename |

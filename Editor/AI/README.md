@@ -2,7 +2,7 @@
 
 `RiseOn.Auth.Editor` registers provider `auth` and the typed mutation
 `auth.google.profile-policy.set` through Core `ProviderRegistry`. This shares the
-existing Editor assembly and its `ODIN_INSPECTOR` constraint. Existing Core and
+existing Editor assembly and its `ODIN_INSPECTOR_4` constraint. Existing Core and
 Google Play Games references are reused; no assembly definition change is needed.
 
 Use `IssueService.Collect(target, "auth", "all", includeInfo: true)` for diagnosis.
