@@ -40,7 +40,7 @@ Windows projects use Auth's default dependencies for Android development and sim
 
 ## Installation
 
-The source below targets 4.0.0. Confirm that this version and its exact prerequisites are served before changing a consumer manifest; a local Sandbox package is not a published release. Once served, add the package through the RiseOn registry:
+The source below targets 5.0.5. Confirm that this version and its exact prerequisites are served before changing a consumer manifest; a local Sandbox package is not a published release. Once served, add the package through the RiseOn registry:
 
 <!-- riseon:self-install -->
 ```json
@@ -58,13 +58,13 @@ The source below targets 4.0.0. Confirm that this version and its exact prerequi
     }
   ],
   "dependencies": {
-    "com.riseon.auth": "4.0.0"
+    "com.riseon.auth": "5.0.5"
   }
 }
 ```
 <!-- /riseon:self-install -->
 
-Play Games 2.3.0 comes from [GooglePlayGamesMirror](https://github.com/riseongamestudio/GooglePlayGamesMirror), preserving vendor source, GUIDs, license, and notices. The specific `com.google.play.games` scope keeps EDM4U on OpenUPM; do not redirect all of `com.google` to RiseOn or import another EDM4U DLL.
+Play Games 2.3.0 comes from OpenUPM. The specific `com.google.play.games` scope keeps the vendor package on OpenUPM; do not redirect all of `com.google` to RiseOn or import another EDM4U DLL.
 
 Maintainers create the Google UPM artifact from `Assets/GooglePlayGames/com.google.play.games` in the 2.3.0 unitypackage, preserving metadata and notices. Build Apple native libraries with the vendor's `python3 build.py -p Core GameKit`; unbuilt C# source is insufficient for iOS. See the [Google source](https://github.com/playgameservices/play-games-plugin-for-unity) and [Apple 27.0 source](https://github.com/apple/unityplugins/tree/27.0).
 
