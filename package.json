@@ -1,6 +1,6 @@
 {
   "name": "com.riseon.auth",
-  "version": "5.0.6",
+  "version": "5.0.7",
   "displayName": "RiseOn Auth",
   "description": "Platform authentication, session state, and managed players for Play Games v2 and Game Center.",
   "unity": "6000.7",
