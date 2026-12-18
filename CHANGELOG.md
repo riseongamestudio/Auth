@@ -1,5 +1,9 @@
 # Changelog
 
+## [5.0.8] - 2026-12-18
+
+- Publish the corrected Unity 6.7 package artifact.
+
 ## [5.0.7] - 2026-12-18
 
 - Publish with the corrected UPM release workflow pin.
