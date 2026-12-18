@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 internal static class Program {
     private sealed record Pack(string Name, string Contract, string[] Fields);
     private static readonly Pack[] packs = {
-        new("Auth", "Editor/Settings/AuthActions.cs", new[] { "ApplySuppression" }),
+        new("Auth", "Editor/Settings/AuthActions.cs", new[] { "UseGoogleDefault", "DeferProfileCreation" }),
         new("Friends", "Editor/Settings/FriendsActions.cs", new[] { "PreviewReason", "ApplyReason", "DiscardReason" }),
         new("Leaderboard", "Runtime/Catalog/LeaderboardActions.cs", new[] { "PreviewRenames", "RefactorUsages", "ApplyCatalog", "DiscardCatalog" })
     };
@@ -21,6 +21,10 @@ internal static class Program {
                 var sources = Files(root, ".cs").ToDictionary(p => p, File.ReadAllText);
                 var docs = Files(root, ".md").ToDictionary(p => p, File.ReadAllText);
                 RequireClean(Check(pack, root, sources, docs));
+                var apiDocs = new Dictionary<string, string>(docs) {
+                    [Path.Combine(root, "NewConcept/Api.md")] = "Use `IssueService.Preview(id, json)` then `AuthValidation.Apply` through the registered action."
+                };
+                RequireClean(Check(pack, root, sources, apiDocs));
                 var contract = Path.GetFullPath(Path.Combine(root, pack.Contract));
                 var unit = CSharpSyntaxTree.ParseText(sources[contract]);
                 var label = unit.GetRoot().DescendantNodes().OfType<VariableDeclaratorSyntax>().Single(v => v.Identifier.ValueText == pack.Fields[0]).Initializer.Value.ToString();
@@ -61,6 +65,7 @@ internal static class Program {
             }
             Console.WriteLine($"PASS {mutations} mutation checks: copied labels, Undo aliases, new source/docs, unreleased changelogs, contract drift, and unresolved symbols rejected.");
             Console.WriteLine("PASS 6 changelog boundary checks: released sections before and after Unreleased remain excluded with LF and CRLF.");
+            Console.WriteLine("PASS 3 API documentation checks: qualified code references remain distinct from UI action labels.");
             return 0;
         } catch (Exception error) { Console.Error.WriteLine(error); return 1; }
 
@@ -83,7 +88,7 @@ internal static class Program {
 
         static List<string> CheckProfile(Pack pack, string root, Dictionary<string, string> sources, Dictionary<string, string> docs, string profile) {
             var errors = new List<string>();
-            var options = new CSharpParseOptions(preprocessorSymbols: new[] { profile, "ODIN_INSPECTOR", "DEBUG_TOOLS" });
+            var options = new CSharpParseOptions(preprocessorSymbols: new[] { profile, "ODIN_INSPECTOR_4", "DEBUG_TOOLS" });
             var trees = sources.Select(pair => CSharpSyntaxTree.ParseText(pair.Value, options, pair.Key)).ToArray();
             foreach (var tree in trees) errors.AddRange(tree.GetDiagnostics().Where(d => d.Severity is DiagnosticSeverity.Error).Select(d => d.ToString()));
             // Only the local constant symbols are needed; Unity and vendor assemblies are not loaded.
@@ -113,6 +118,9 @@ internal static class Program {
             foreach (var pair in docs) {
                 var remaining = pair.Value;
                 foreach (var label in labels) remaining = remaining.Replace(label, "");
+                // Qualified API names in code spans are not alternative UI action labels.
+                // Leave prose, unqualified labels and all source string checks strict.
+                remaining = Regex.Replace(remaining, @"`(?:[A-Za-z_]\w*\.)+[A-Za-z_]\w*(?:\([^`\r\n]*\))?`", "");
                 if (action.IsMatch(remaining)) errors.Add(pair.Key + ": undocumented action alias: " + action.Match(remaining).Value);
             }
             return errors;

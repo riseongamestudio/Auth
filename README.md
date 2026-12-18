@@ -9,6 +9,9 @@ Unity developers use `com.riseon.auth` to connect Google Play Games v2 on Androi
 - [Before Google Play Games is set up](#before-google-play-games-is-set-up)
 - [Overview](#overview)
 - [Quick start](#quick-start)
+- [Account management help](#account-management-help)
+- [AI setup and feedback](#ai-setup-and-feedback)
+- [Upgrading to 4.0.0](#upgrading-to-400)
 - [Components](#components)
 - [Change log](#change-log)
 - [Boot profiles](#boot-profiles)
@@ -19,10 +22,10 @@ Unity developers use `com.riseon.auth` to connect Google Play Games v2 on Androi
 | Dependency | Version | Source | Purpose |
 |---|---|---|---|
 | Unity | 6000.3 | Unity Hub | Editor, Android, iOS; desktop returns Unsupported |
-| Odin Inspector | Project license | Asset Store; enable `ODIN_INSPECTOR` | Assembly gates and Editor controls |
-| `com.riseon.bootstrapper` | 4.0.0 | RiseOn registry | Boot steps and startup ordering |
-| `com.riseon.debug` | 3.1.0 | RiseOn registry | Developer tools and the current Editor build request |
-| `com.riseon.utils` | 6.1.0 | RiseOn registry | Editor controls and CodeRename |
+| Odin Inspector | Project license | Asset Store; enable `ODIN_INSPECTOR_4` | Assembly gates and Editor controls |
+| `com.riseon.bootstrap` | 5.0.0 | RiseOn registry | Boot steps and startup ordering |
+| `com.riseon.debug` | 4.0.0 | RiseOn registry | Developer tools and the current Editor build request |
+| `com.riseon.core` | 7.0.0 | RiseOn registry | Editor controls and CodeRename |
 | `com.google.play.games` | 2.3.0 | RiseOn registry | Play Games v2 on Android |
 | `com.unity.modules.uielements` | 1.0.0 | Unity module | Runtime UI |
 | `com.unity.modules.unitywebrequesttexture` | 1.0.0 | Unity module | Photo downloads |
@@ -37,7 +40,7 @@ Windows projects use Auth's default dependencies for Android development and sim
 
 ## Installation
 
-Add the served package and dependencies through the RiseOn registry:
+The source below targets 4.0.0. Confirm that this version and its exact prerequisites are served before changing a consumer manifest; a local Sandbox package is not a published release. Once served, add the package through the RiseOn registry:
 
 <!-- riseon:self-install -->
 ```json
@@ -55,7 +58,7 @@ Add the served package and dependencies through the RiseOn registry:
     }
   ],
   "dependencies": {
-    "com.riseon.auth": "3.1.1"
+    "com.riseon.auth": "4.0.0"
   }
 }
 ```
@@ -80,30 +83,17 @@ Developers can use `https://github.com/riseongamestudio/Auth.git` as a Git packa
 
 Install Auth before registering Play Games in Play Console. With no app ID in PlayGamesSettings, a missing vendor manifest or an APP_ID entry that is absent, empty, or exactly the vendor's bare `\u003` prefix means **Not set up**. The manifest the Google plugin creates by itself is expected and should stay in Assets. Do not delete it or enter a fake app ID.
 
-Use `DebugBuild.BuildPlayer(options, DebugBuildType.Tester)` or `Marketing` for this stage. Each absent service produces one build warning explaining what is unavailable. A plain Unity build and a `Final` request remain strict. An ID in only one location, mismatching or nonnumeric IDs, unreadable manifests, and missing suppression after setup has started block every build type. There is no persistent bypass toggle. The generated Gradle manifest disables the Play Games init provider for this state so the vendor cannot initialize before Auth; the vendor manifest in Assets stays intact.
+Use `DebugBuild.BuildPlayer(options, DebugBuildType.Tester)` or `Marketing` for this stage. Each absent service produces one build warning explaining what is unavailable. A plain Unity build and a `Final` request remain strict. An ID in only one location, mismatching or nonnumeric IDs, unreadable manifests, and malformed or duplicated profile-creation metadata block every build type. There is no persistent bypass toggle. The generated Gradle manifest disables the Play Games init provider for this state so the vendor cannot initialize before Auth; the vendor manifest in Assets stays intact.
 
 At runtime, an unconfigured build exposes `AuthStatus.LocalOnly` with `AuthCode.Configuration` and the message "Google Play Games is not set up in this build". Auth Boot completes as Degraded with its postcondition satisfied. Local achievements retain progress for later synchronization; leaderboard and friends operations return their existing unavailable/authentication errors. Auth logs the missing service once, without a retry loop or per-call warnings. Resume and manual connection requests remain local in that build.
 
-The settings page shows **Not set up** as information with the setup button; partial or invalid setup is an error. After registering the service, run Google's setup tool with the real app ID, apply suppression, and create the dependents' platform mappings. Apple SDK and entitlement checks remain mandatory on iOS; identifier-based dependent services use the same absent/partial/complete distinction.
+The settings page shows **Not set up** as information with the setup button; partial or invalid setup is an error. After registering the service, run Google's setup tool with the real app ID, choose a profile creation policy, and create the dependents' platform mappings. Apple SDK and entitlement checks remain mandatory on iOS; identifier-based dependent services use the same absent/partial/complete distinction.
 
 ## Overview
 
-### Account-management help
-
-Call `await AuthSdk.OpenAccountHelpAsync(cancellationToken)` from a user action to open the official Play Games or Game Center account-management instructions. It works before Auth Boot and while signed out. Android prefers a browser-owned Custom Tab (the default compatible browser, then Chrome or another compatible provider) and falls back to an `ACTION_VIEW` system-browser request. iOS presents `SFSafariViewController` modally with its Close control and falls back to `Application.OpenURL` when the overlay is unavailable. No WebView or embedded browser SDK is installed. Android Back and iOS Close return to the game; the system-browser fallback uses normal OS navigation.
-
-```csharp
-var help = await AuthSdk.OpenAccountHelpAsync();
-if (!help.Succeeded) ShowError(help.Error.Message);
-```
-
-`AuthResult<AuthAccountHelpPresentation>` reports `Overlay` or `SystemBrowser`. Completion reports the presentation request, not browser dismissal, page/network success, authentication, or account switching. The iOS `Application.OpenURL` fallback cannot confirm that the browser opened. A busy iOS native presenter returns `Unavailable` instead of replacing another modal. Editor and unsupported Players return `Unsupported` without opening a URL. A canceled token before dispatch prevents UI; canceling after dispatch affects only the waiter and leaves OS browser controls intact. The API does not sign out, show a forced account picker, modify cloud ownership, or merge progress. Auth's existing resume validation reads native identity after returning from account settings; consumers continue to observe `AuthSdk.State` and honor session generations.
-
-Official instructions: [Play Games account profiles](https://support.google.com/googleplay/answer/14754238) and [iPhone game-related settings](https://support.apple.com/guide/iphone/iph3b2f23e83/ios). The native presentations follow [Chrome's low-level Custom Tabs protocol](https://developer.chrome.com/docs/android/custom-tabs/howto-custom-tab-low-level-api) and [Apple's modal Safari presentation](https://developer.apple.com/documentation/safariservices/sfsafariviewcontroller).
-
 Games read `AuthResult<T>.Succeeded`, `Value`, and `Error`. Native errors expose `Code`, `Operation`, `Platform`, `Message`, `VendorDomain`, and `VendorCode`. Developers upgrading from 1.0.0 follow the public-result and asset-path migration in the changelog.
 
-Editor simulation shares one UI Toolkit dock across Auth, Friends, and Leaderboard. Only the selected tab accepts control input. **Bring controls forward** raises the dock to order 32767; each pack's Overlay order applies when its tab is selected again. The dock scrolls in narrow windows. **Hide simulation controls** in Auth/Friends and **Close simulated native UI** in Leaderboard close that pack's controls.
+Editor simulation shares one UI Toolkit dock across Auth, Friend, and Leaderboard. Only the selected tab accepts control input. **Bring controls forward** raises the dock to order 32767; each pack's Overlay order applies when its tab is selected again. The dock scrolls in narrow windows. **Hide simulation controls** in Auth/Friend and **Close simulated native UI** in Leaderboard close that pack's controls.
 
 Startup runs through `AuthSdk.Boot` before dependent steps. Calling `ConnectAsync` before Boot returns NotStarted. Desktop/WebGL builds pass the platform validator and return Unsupported; Boot returns NotApplicable with a reason, and each pack reports the unsupported platform once during initialization.
 
@@ -116,8 +106,8 @@ A game settings button can call `ConnectAsync`. Concurrent callers share one att
 ## Quick start
 
 1. Open **Project Settings > RiseOn > Auth**, review Issues, and use the vendor setup buttons.
-2. After Google setup, choose **Apply suppression**. This edits only the suppression metadata in Google's manifest. It defers profile creation; automatic sign-in, welcome UI, and Play Games history remain possible. Import, settings activation, and validation read configuration.
-3. Include Auth in the boot plan. Consumers declare `Requires(AuthSdk.Boot)` against the shared singleton. SignedIn returns Succeeded; LocalOnly returns Degraded and allows dependents. **Open boot plan** opens Bootstrapper; Auth has no separate schedule asset.
+2. After Google setup, choose **Google profile creation** in Project Settings > RiseOn > Auth. The manifest is authoritative: absent or literal `false` uses Google default; literal `true` defers its automatic profile creation prompt. Checking setup, import, and settings activation only read the policy and retain existing explicit suppression. **Use Google profile creation default** removes the override; **Defer Google profile creation** writes `true`. Both explicit choices support Undo/redo and refuse stale or externally changed manifests. Malformed or duplicate metadata blocks validation and must be corrected in the vendor manifest. Neither choice forces interactive sign-in on launch.
+3. Include Auth in the boot plan. Consumers declare `Requires(AuthSdk.Boot)` against the shared singleton. SignedIn returns Succeeded; LocalOnly returns Degraded and allows dependents. **Open boot plan** opens Bootstrap; Auth has no separate schedule asset.
 4. Observe state and dispatch service operations only while SignedIn.
 
 ```csharp
@@ -145,6 +135,26 @@ Debug's **Show session status** displays status/native errors; **Connect** reque
 
 Editor validators in Achievement.Cloud and Leaderboard read `AuthBuild.AllowsNotSetUp` and `AuthBuild.IsGooglePlayGamesNotSetUp` from `RiseOn.Auth.Editor`, keeping one shared decision.
 
+## Account management help
+
+Call `await AuthSdk.OpenAccountHelpAsync(token)` from an explicit game settings action. It works before Auth Boot or sign-in and returns `AuthResult<AuthAccountHelpPresentation>`. Android opens Google's official per-game Play Games account instructions using a browser-owned Custom Tab; iOS presents Apple's official Game Center instructions using `SFSafariViewController`. A supported system-browser fallback returns `SystemBrowser`; an accepted overlay returns `Overlay`. The page and account selection remain under platform control.
+
+Completion acknowledges dispatch, without waiting for dismissal or proving an account change. Cancellation before dispatch opens nothing; cancellation afterwards ends only that caller's wait. An existing iOS presentation reports Unavailable. Editor and unsupported platforms return Unsupported. The Android library includes its browser queries and the iOS postprocessor weak-links SafariServices; preserve their native files and importer metadata on upgrade.
+
+Show the returned error as feedback if dispatch fails. On return, continue observing `AuthSdk.State` and validate the actual native session before dependent service operations. A Play Games gamer name is not a Google account email. This API does not choose a principal, sign out, transfer cloud ownership or migrate progress.
+
+## AI setup and feedback
+
+The Core AI service discovers provider `auth` and typed mutation `auth.google.profile-policy.set`. See [the Auth AI contract](Editor/AI/README.md). Collect issues including informational entries, preview an explicit `GoogleDefault` or `Defer` input, preserve the returned plan, then apply through Core with its exact revision. Collect issues again after the terminal result. A valid local plan does not prove remote console registration or device sign-in.
+
+Use Core's returned status and bounded message as operation feedback: `applied` reports an observed change, `noOp` preserves existing bytes, `stalePlan` requires a fresh preview, and `needsInput` requires valid setup. `partialFailure` can carry `changed=true` when a file replacement succeeded before import or Undo failed; inspect locally before retrying. Never substitute a generic success toast or relay raw vendor exceptions, settings XML, app IDs or credentials through AI diagnostics.
+
+## Upgrading to 4.0.0
+
+Keep `com.riseon.auth`, namespace `RiseOn.Auth`, `AuthSdk`, and existing Auth asset GUIDs. Migrate former shared Utility/Utils references to `RiseOn.Core` / `RiseOn.Core.Editor` and Bootstrapper references to `RiseOn.Bootstrap`, matching the exact package prerequisites above. Auth keeps one `AuthSdk.Boot` singleton and uses Bootstrap's existing profile settings; do not create another Auth schedule asset. New callers use `Requires(AuthSdk.Boot)`.
+
+CodeRename belongs to Core. For game-owned generated symbols, preview the semantic rename before regenerating their declaration, review paths, then apply the unchanged plan through Core's existing integration. This package migration does not authorize a bulk replacement in game scripts or a second rename engine. Existing metadata, native account-help files, analyzer tooling and strict profile-policy guards remain part of the package source.
+
 ## Components
 
 | Component | Reader and purpose | Details |
@@ -153,7 +163,7 @@ Editor validators in Achievement.Cloud and Leaderboard read `AuthBuild.AllowsNot
 | Session | Adapter developers validating generations | [Session](Runtime/Session/README.md) |
 | AuthPlayer | Game developers using identities and managed photos | [Players](Runtime/Players/README.md) |
 | Settings and simulation | Developers configuring vendor SDKs and Editor scenarios | [Editor](Editor/README.md) |
-| ROAU001 / ROAU002 | Maintainers preventing session/player bypasses | [Analyzer](https://github.com/riseongamestudio/Auth/blob/v3.1.0/Generator~/README.md) |
+| ROAU001 / ROAU002 | Maintainers preventing session/player bypasses | [Analyzer](Generator~/README.md) |
 
 ## Change log
 
@@ -161,9 +171,14 @@ See [CHANGELOG](CHANGELOG.md) for package changes and migration instructions.
 
 ## Boot profiles
 
-Configure enabled/background behavior, predecessors, weights, text, error actions, and slow-step thresholds per profile in **Project Settings > RiseOn > Bootstrapper**. Auth declares `CreateDefaults()` and mandatory dependencies; business settings remain in Auth.
+Configure enabled/background behavior, predecessors, weights, text, error actions, and slow-step thresholds per profile in **Project Settings > RiseOn > Bootstrap**. Auth declares `CreateDefaults()` and mandatory dependencies; business settings remain in Auth.
 
-Auto starts once from the first scene, using Default for unassigned scenes. To start explicitly, disable Auto and call `BootSdk.Start(BootProfiles.Gameplay)` after generating the profile key on the Bootstrapper page. Repeating the same profile returns the same BootRun immediately. Await `BootSdk.Completed` for blocking steps or a step's `WhenReady()` for its result. Waiting before activation or on a disabled step reports an error; another profile is rejected after activation. Snapshot/Report includes background steps.
+Auto starts once from the first scene, using Default for unassigned scenes. To start explicitly, disable Auto and call `BootstrapSdk.Start(BootProfiles.Gameplay)` after generating the profile key on the Bootstrap page. Repeating the same profile returns the same BootRun immediately. Await `BootstrapSdk.Completed` for blocking steps or a step's `WhenReady()` for its result. Waiting before activation or on a disabled step reports an error; another profile is rejected after activation. Snapshot/Report includes background steps.
+
+### Google profile creation diagnostics
+
+The native bridge preserves the provider error domain and raw status code when supplied. NotAuthenticated alone does not identify a missing player profile; do not map it to that cause. Google's manifest policy controls only automatic profile creation prompts, not all sign-in/welcome UI or authentication retries. See [Google platform authentication](https://developer.android.com/games/pgs/android/android-signin).
+
 
 ## License
 
