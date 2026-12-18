@@ -4,8 +4,8 @@
   "references": [
     "RiseOn.Auth",
     "RiseOn.Auth.Editor",
-    "RiseOn.Bootstrapper",
-    "RiseOn.Utils.Editor",
+    "RiseOn.Bootstrap",
+    "RiseOn.Core.Editor",
     "RiseOn.Debug",
     "RiseOn.Debug.Editor",
     "Google.Play.Games",
@@ -15,9 +15,14 @@
     "Editor"
   ],
   "defineConstraints": [
-    "ODIN_INSPECTOR"
+    "ODIN_INSPECTOR_4"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll",
+    "Newtonsoft.Json.dll"
   ]
 }
