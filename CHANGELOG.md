@@ -1,5 +1,10 @@
 # Changelog
 
+## [5.0.11] - 2026-12-19
+
+- Pin the Unity 6.7 registry closure to Core 8.0.19, Bootstrap 6.0.11 and Debug 5.0.8.
+- Keep Odin Inspector 4.1 as the only supported analyzer/build symbol and document the served dependency versions.
+
 ## [5.0.10] - 2026-12-18
 
 - Require Odin Inspector 4.1 and the corrected Unity 6.7 dependency closure.

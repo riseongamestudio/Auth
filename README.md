@@ -23,10 +23,10 @@ Unity developers use `com.riseon.auth` to connect Google Play Games v2 on Androi
 | Dependency | Version | Source | Purpose |
 |---|---|---|---|
 | Unity | 6000.7.0f1 | Unity Hub | Editor, Android, iOS; desktop returns Unsupported |
-| Odin Inspector | Project license | Asset Store; enable `ODIN_INSPECTOR` | Assembly gates and Editor controls |
-| `com.riseon.bootstrap` | 6.0.1 | RiseOn registry | Boot steps and startup ordering |
-| `com.riseon.debug` | 5.0.5 | RiseOn registry | Developer tools and the current Editor build request |
-| `com.riseon.core` | 8.0.0 | RiseOn registry | Editor controls and CodeRename |
+| Odin Inspector | Project license | Asset Store; enable `ODIN_INSPECTOR_4_1` | Assembly gates and Editor controls |
+| `com.riseon.bootstrap` | 6.0.11 | RiseOn registry | Boot steps and startup ordering |
+| `com.riseon.debug` | 5.0.8 | RiseOn registry | Developer tools and the current Editor build request |
+| `com.riseon.core` | 8.0.19 | RiseOn registry | Editor controls and CodeRename |
 | `com.google.play.games` | 2.3.0 | OpenUPM | Play Games v2 on Android |
 | `com.unity.modules.uielements` | 1.0.0 | Unity module | Runtime UI |
 | `com.unity.modules.unitywebrequesttexture` | 1.0.0 | Unity module | Photo downloads |
@@ -41,7 +41,7 @@ Windows projects use Auth's default dependencies for Android development and sim
 
 ## Installation
 
-The source below targets 5.0.3. Confirm that this version and its exact prerequisites are served before changing a consumer manifest; a local Sandbox package is not a published release. Once served, add the package through the RiseOn registry:
+The source below targets 5.0.11. Confirm that this version and its exact prerequisites are served before changing a consumer manifest; a local Sandbox package is not a published release. Once served, add the package through the RiseOn registry:
 
 <!-- riseon:self-install -->
 ```json
@@ -59,7 +59,7 @@ The source below targets 5.0.3. Confirm that this version and its exact prerequi
     }
   ],
   "dependencies": {
-    "com.riseon.auth": "5.0.10"
+    "com.riseon.auth": "5.0.11"
   }
 }
 ```
@@ -84,7 +84,7 @@ GameKit 4.1.0 resolves Core 3.3.0 transitively; Core declares no package depende
 
 The `RiseOn.Auth.GameKit` assembly compiles only when the corresponding SDK is installed and iOS is selected. Its internal factory registers before Boot; getters never authenticate. Missing or wrong SDK versions produce blocking issues with installation instructions. Auth does not install packages or substitute Editor simulation in a Player. Install the hosted version pair only after its registry metadata and native artifact hashes have been verified. Registry resolution does not replace native iOS build and device validation.
 
-Developers can use `https://github.com/riseongamestudio/Auth.git` as a Git package URL; dependencies still resolve through the project manifest and registries. Local development uses `"com.riseon.auth": "5.0.3"`.
+Developers can use `https://github.com/riseongamestudio/Auth.git` as a Git package URL; dependencies still resolve through the project manifest and registries. Local development uses `"com.riseon.auth": "5.0.11"`.
 
 ## Before Google Play Games is set up
 
