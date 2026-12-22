@@ -36,7 +36,15 @@ jobs:
         env:
           AUTH_CONTRACT_FRIEND: ${{ runner.temp }}/contract-friend
           AUTH_CONTRACT_LEADERBOARD: ${{ runner.temp }}/contract-leaderboard
+      - uses: actions/checkout@v4
+        with:
+          repository: riseongamestudio/Core
+          ref: 0d23607b6324f0a4cacd7a67eb4558cee01b83a1
+          path: .contract-core
+          persist-credentials: false
       - run: dotnet run --project Tests~/AndroidAdapter/AndroidAdapterChecks.csproj -c Release
+        env:
+          RiseOnCore: ${{ github.workspace }}/.contract-core/Core
   account-help:
     runs-on: windows-latest
     timeout-minutes: 10
@@ -49,6 +57,13 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 9.0.321
+      - uses: actions/checkout@v4
+        with:
+          repository: riseongamestudio/Core
+          ref: 0d23607b6324f0a4cacd7a67eb4558cee01b83a1
+          path: .contract-core
+          persist-credentials: false
       - run: dotnet run --project Tests~/AccountHelp/AccountHelpChecks.csproj -c Release
         env:
+          RiseOnCore: ${{ github.workspace }}/.contract-core/Core
           TestPlatform: ${{ matrix.platform }}

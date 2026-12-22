@@ -4,13 +4,11 @@
     <DefineConstants>UNITY_ANDROID</DefineConstants><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <PropertyGroup>
-    <!-- UniTaskDll: UniTask.dll from a Unity project's Library/ScriptAssemblies. UnityCoreDll: the Editor's UnityEngine.CoreModule.dll, which UniTask loads. RiseOnCore: the Core package folder. -->
-    <NoWarn>$(NoWarn);CS0436</NoWarn>
+    <!-- RiseOnCore: the Core package folder. -->
     <RiseOnCore Condition="'$(RiseOnCore)' == ''">../../../Core/Core</RiseOnCore>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="UniTask"><HintPath>$(UniTaskDll)</HintPath></Reference>
-    <Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityCoreDll)</HintPath></Reference>
+    <PackageReference Include="UniTask" Version="2.5.11"/>
     <Compile Include="$(RiseOnCore)/Runtime/Results/Result.cs"/>
     <Compile Include="Program.cs"/><Compile Include="Stubs.cs"/>
     <Compile Include="../../Runtime/Platforms/AndroidAuth.cs"/>
