@@ -1,1 +1,1 @@
-﻿﻿﻿[assembly: UnityEngine.Scripting.AlwaysLinkAssembly]
+﻿[assembly: UnityEngine.Scripting.AlwaysLinkAssembly]

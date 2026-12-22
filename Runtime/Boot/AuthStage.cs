@@ -1,3 +1,3 @@
-﻿﻿﻿namespace RiseOn.Auth {
+﻿namespace RiseOn.Auth {
     internal enum AuthStage { Connect }
 }
