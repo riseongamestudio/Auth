@@ -19,7 +19,7 @@ jobs:
         with:
           repository: riseongamestudio/Friend
           ref: caec23ac4e178f9ded078e301d13e540c0170ef8
-          path: .contract-friends
+          path: .contract-friend
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -29,12 +29,12 @@ jobs:
           persist-credentials: false
       - shell: pwsh
         run: |
-          Move-Item -LiteralPath .contract-friends -Destination "$env:RUNNER_TEMP/contract-friends"
+          Move-Item -LiteralPath .contract-friend -Destination "$env:RUNNER_TEMP/contract-friend"
           Move-Item -LiteralPath .contract-leaderboard -Destination "$env:RUNNER_TEMP/contract-leaderboard"
       - shell: pwsh
         run: dotnet run --project Tests~/ActionContracts/ActionContractChecks.csproj -c Release
         env:
-          AUTH_CONTRACT_FRIENDS: ${{ runner.temp }}/contract-friends
+          AUTH_CONTRACT_FRIEND: ${{ runner.temp }}/contract-friend
           AUTH_CONTRACT_LEADERBOARD: ${{ runner.temp }}/contract-leaderboard
       - run: dotnet run --project Tests~/AndroidAdapter/AndroidAdapterChecks.csproj -c Release
   account-help:

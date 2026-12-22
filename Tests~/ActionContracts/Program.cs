@@ -7,14 +7,14 @@ internal static class Program {
     private sealed record Pack(string Name, string Contract, string[] Fields);
     private static readonly Pack[] packs = {
         new("Auth", "Editor/Settings/AuthActions.cs", new[] { "UseGoogleDefault", "DeferProfileCreation" }),
-        new("Friends", "Editor/Settings/FriendsActions.cs", new[] { "PreviewReason", "ApplyReason", "DiscardReason" }),
+        new("Friend", "Editor/Settings/FriendActions.cs", new[] { "PreviewReason", "ApplyReason", "DiscardReason" }),
         new("Leaderboard", "Runtime/Catalog/LeaderboardActions.cs", new[] { "PreviewRenames", "RefactorUsages", "ApplyCatalog", "DiscardCatalog" })
     };
     private static readonly Regex action = new(@"\b(Apply|Revert|Discard|Preview|Refactor)\b");
     private static int Main(string[] args) {
         try {
-            if (args.Length is 0 && Environment.GetEnvironmentVariable("AUTH_CONTRACT_FRIENDS") is { Length: > 0 } friends && Environment.GetEnvironmentVariable("AUTH_CONTRACT_LEADERBOARD") is { Length: > 0 } leaderboard) args = new[] { Directory.GetCurrentDirectory(), friends, leaderboard };
-            if (args.Length is not 3) throw new ArgumentException("Pass the Auth, Friends, and Leaderboard repository roots, in that order.");
+            if (args.Length is 0 && Environment.GetEnvironmentVariable("AUTH_CONTRACT_FRIEND") is { Length: > 0 } friend && Environment.GetEnvironmentVariable("AUTH_CONTRACT_LEADERBOARD") is { Length: > 0 } leaderboard) args = new[] { Directory.GetCurrentDirectory(), friend, leaderboard };
+            if (args.Length is not 3) throw new ArgumentException("Pass the Auth, Friend, and Leaderboard repository roots, in that order.");
             var mutations = 0;
             for (var i = 0; i < packs.Length; i++) {
                 var pack = packs[i]; var root = Path.GetFullPath(args[i]);
