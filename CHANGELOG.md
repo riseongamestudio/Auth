@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+- Sign-in, account reads and photos no longer wait forever when the platform gives no answer. The automatic sign-in ends after 10 seconds and a manual one after 60, both with `AuthCode.Unavailable`; an answer that comes later still signs the player in.
+- A manual sign-in requested while the automatic one runs shows the sign-in sheet if the automatic one fails.
+- No App Open ad follows the sign-in sheet or the account help page.
+
 ## [5.0.11] - 2026-12-19
 
 - Pin the Unity 6.7 registry closure to Core 8.0.19, Bootstrap 6.0.11 and Debug 5.0.8.

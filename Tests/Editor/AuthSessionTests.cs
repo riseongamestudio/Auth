@@ -25,9 +25,20 @@ namespace RiseOn.Auth.Tests {
         }
         [Test] public void ConcurrentConnectsShareOneNativeAttempt() {
             var session = Create(out var platform);
-            var first = session.Connect(false); var second = session.Connect(true);
-            Assert.That(first, Is.SameAs(second)); Assert.That(platform.connects, Is.EqualTo(1)); Assert.That(platform.manual, Is.False);
+            var first = session.Connect(true); var second = session.Connect(true); var third = session.Connect(false);
+            Assert.That(first, Is.SameAs(second)); Assert.That(first, Is.SameAs(third)); Assert.That(platform.connects, Is.EqualTo(1));
             platform.Complete(new("a")); Assert.That(first.Result.Succeeded, Is.True);
+        }
+        [Test] public async Task ManualConnectDuringTheAutomaticOneShowsTheSheetOnlyWhenStillNeeded() {
+            var session = Create(out var platform);
+            _ = session.Connect(false); var tapped = session.Connect(true); platform.Complete(new("a"));
+            Assert.That((await tapped).Value.Status, Is.EqualTo(AuthStatus.SignedIn)); Assert.That(platform.connects, Is.EqualTo(1));
+
+            session = Create(out platform);
+            _ = session.Connect(false); tapped = session.Connect(true); platform.Complete(new());
+            for (int i = 0; i < 100 && platform.connects < 2; ++i) await Task.Yield();
+            Assert.That(platform.connects, Is.EqualTo(2)); Assert.That(platform.manual, Is.True);
+            platform.Complete(new("a")); Assert.That((await tapped).Value.Status, Is.EqualTo(AuthStatus.SignedIn));
         }
         [Test] public async Task CancelingWaiterLeavesNativeAttemptAndOtherWaiterAlive() {
             var session = Create(out var platform); using var cancellation = new CancellationTokenSource();
@@ -35,9 +46,28 @@ namespace RiseOn.Auth.Tests {
             cancellation.Cancel(); Assert.That((await waiter).Error.Code, Is.EqualTo(AuthCode.Canceled)); Assert.That(native.IsCompleted, Is.False);
             platform.Complete(new("a")); Assert.That((await native).Value.Status, Is.EqualTo(AuthStatus.SignedIn));
         }
-        [Test] public void MissingCallbackStaysConnectingWithoutTimeoutSuccess() {
-            var session = Create(out _); var task = session.Connect(false);
+        [TestCase(false)] [TestCase(true)] public async Task MissingAnswerEndsTheAttemptAndALateAnswerStillCounts(bool manual) {
+            var limits = new List<(int limit, TaskCompletionSource<bool> passed)>();
+            var platform = new Fake();
+            using var session = new AuthSession(platform, 0, limit => { var passed = new TaskCompletionSource<bool>(); limits.Add((limit, passed)); return passed.Task; });
+            var task = session.Connect(manual); var late = platform.pending;
             Assert.That(task.IsCompleted, Is.False); Assert.That(session.State.Status, Is.EqualTo(AuthStatus.Connecting));
+            Assert.That(limits[0].limit, Is.EqualTo(manual ? AuthSession.ManualLimit : AuthSession.AutomaticLimit));
+            limits[0].passed.SetResult(true);
+            Assert.That((await task).Value.Status, Is.EqualTo(AuthStatus.LocalOnly)); Assert.That(session.State.Error.Code, Is.EqualTo(AuthCode.Unavailable));
+            platform.native = new("a"); late(platform.native);
+            for (int i = 0; i < 100 && session.State.Status is not AuthStatus.SignedIn; ++i) await Task.Yield();
+            Assert.That(session.State.Self.Id, Is.EqualTo("a"));
+        }
+        [Test] public async Task MissingAnswerToAReadFailsTheCallAndKeepsThePlayer() {
+            var platform = new Fake(); bool expire = false;
+            using var session = new AuthSession(platform, 0, _ => expire ? Task.CompletedTask : new TaskCompletionSource<bool>().Task);
+            _ = session.Connect(false); platform.Complete(new("a"));
+            platform.unanswered = new TaskCompletionSource<NativeState>(); expire = true;
+            Assert.That((await session.ValidateAsync(session.State.Generation)).Error.Code, Is.EqualTo(AuthCode.Unavailable));
+            Assert.That(session.State.Self.Id, Is.EqualTo("a"));
+            platform.unanswered = null;
+            Assert.That((await session.ValidateAsync(session.State.Generation)).Succeeded, Is.True);
         }
         [TestCase(AuthCode.Canceled)] [TestCase(AuthCode.AuthenticationFailed)] [TestCase(AuthCode.Unavailable)]
         public void RecoverableNativeFailureKeepsExactOutcomeAndLocalOnly(AuthCode code) {
@@ -186,7 +216,8 @@ namespace RiseOn.Auth.Tests {
             internal void Complete(NativeState value) { native = value; pending(value); }
             internal void Emit(NativeState value) { native = value; changed?.Invoke(value); }
             public NativeState Read() { return native; }
-            public Task<NativeState> Refresh() { return Task.FromResult(native); }
+            internal TaskCompletionSource<NativeState> unanswered;
+            public Task<NativeState> Refresh() { return unanswered?.Task ?? Task.FromResult(native); }
             public Task<AuthResult<AuthPhoto>> LoadPhoto(AuthPlayer player) { ++photos; return Task.FromResult(AuthResult<AuthPhoto>.Success(null)); }
             public void Dispose() { disposed = true; }
         }

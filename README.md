@@ -108,7 +108,7 @@ Auth consumes native Play Games automatic sign-in results or authenticates Game 
 
 `AuthSdk.State` is a read-only snapshot. `ObserveState` immediately delivers the current snapshot and each subsequent version once on Unity's main thread. A session shutdown publishes a fresh NotStarted snapshot and keeps live subscriptions ready for a later Boot, including Editor simulation reset. Dispose subscriptions with their owner; an explicitly disposed subscription is never reattached. Getters never initialize the SDK.
 
-A game settings button can call `ConnectAsync`. Concurrent callers share one attempt; canceling a waiter cancels only that wait. If the SDK never calls back, the attempt stays pending. Auth does not turn a timeout into success or create a retry timer. Players manage sign-in and account changes in the platform.
+A game settings button can call `ConnectAsync`. Concurrent callers share one attempt; canceling a waiter cancels only that wait. If the platform does not answer, the automatic attempt ends after 10 seconds and a manual one after 60 seconds with `AuthCode.Unavailable`, and the game continues without sign-in. An answer that arrives later still signs the player in and updates `State`. Players manage sign-in and account changes in the platform.
 
 ## Quick start
 

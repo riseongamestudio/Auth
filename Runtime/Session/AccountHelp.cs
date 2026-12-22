@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
+using RiseOn.Core;
 
 namespace RiseOn.Auth {
     internal static class AccountHelp {
@@ -19,6 +20,7 @@ namespace RiseOn.Auth {
             if (token.IsCancellationRequested) return Failure(platform, AuthCode.Canceled, "The waiter was canceled before opening account help.");
             var url = Url(platform);
             if (url == null) return Failure(platform, AuthCode.Unsupported, "Account help is supported on Android and iOS Players.");
+            PlannedLeave.Next();
             try {
                 return await AuthThread.Wait(launch(platform, url), token, platform, Operation);
             } catch (Exception error) {
