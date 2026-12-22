@@ -47,12 +47,7 @@ namespace RiseOn.Auth.Editor {
         private void Draw(ref Vector2 scroll, List<SettingsIssue> issues) {
             using var page = SettingsPage.Begin();
             SettingsIssue.Draw(issues);
-            using (var section = Section.Foldout("Auth.Boot", "Bootstrap", "Add AuthSdk.Boot once to your explicit boot plan.")) {
-                if (section.Open) {
-                    EditorGUILayout.HelpBox("Add AuthSdk.Boot once to the boot plan. LocalOnly completes as Degraded and keeps local play available.", MessageType.Info);
-                    if (GUILayout.Button("Open Bootstrap")) { SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrap"); GUIUtility.ExitGUI(); }
-                }
-            }
+            RiseOn.Bootstrap.Editor.BootSettingsNavigation.DrawLink(AuthSdk.Boot);
             using (var section = Section.Foldout("Auth.Platform", "Platform setup", "Use the vendor's own project settings.")) {
                 if (section.Open) {
                     EditorGUILayout.HelpBox("AuthSdk.Boot uses the platform sign-in flow. Google default permits automatic profile creation; Defer suppresses that prompt. Neither choice forces interactive sign-in on every launch. Checking setup preserves the manifest.", MessageType.Info);
