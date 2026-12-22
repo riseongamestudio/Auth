@@ -192,7 +192,7 @@ See [CHANGELOG](CHANGELOG.md) for package changes and migration instructions.
 
 Configure enabled/background behavior, predecessors, weights, text, error actions, and slow-step thresholds per profile in **Project Settings > RiseOn > Bootstrap**. Auth declares `CreateDefaults()` and mandatory dependencies; business settings remain in Auth.
 
-Auto starts once from the first scene, using Default for unassigned scenes. To start explicitly, disable Auto and call `BootstrapSdk.Start(BootProfiles.Gameplay)` after generating the profile key on the Bootstrap page. Repeating the same profile returns the same BootRun immediately. Await `BootstrapSdk.Completed` for blocking steps or a step's `WhenReady()` for its result. Waiting before activation or on a disabled step reports an error; another profile is rejected after activation. Snapshot/Report includes background steps.
+Auto starts once from the first scene, using Default for unassigned scenes. To start explicitly, disable Auto and call `BootstrapSdk.Start(BootProfiles.Gameplay)` after generating the profile key on the Bootstrap page. Repeating the same profile returns the same BootRun immediately. Await `BootstrapSdk.WhenReady()` for blocking steps or a step's `WhenReady()` for its result. Waiting before activation or on a disabled step reports an error; another profile is rejected after activation. Snapshot/Report includes background steps.
 
 ### Google profile creation diagnostics
 
