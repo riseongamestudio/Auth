@@ -8,7 +8,7 @@ namespace RiseOn.Auth.Editor {
     internal sealed class AuthSimulationOverlay : IDisposable {
         private static readonly List<AuthSimulationOverlay> instances = new();
         private static AuthSimulationOverlay active;
-        private IDisposable subscription;
+        private Action<AuthState> subscription;
         private SocialSimulationDock dock;
         private Label state;
         private bool exiting;
@@ -33,7 +33,8 @@ namespace RiseOn.Auth.Editor {
                 Add(root, "Lose authentication", () => AuthSimulation.Current?.Lose());
                 Add(root, "Replay duplicate event", () => AuthSimulation.Current?.Duplicate());
                 Add(root, "Hide simulation controls", Close);
-                context.subscription = AuthSdk.ObserveState(value => context.state.text = $"{value.Platform} · {value.Status}\nGeneration {value.Generation} · Version {value.Version}\n{value.Error}");
+                context.subscription = value => context.state.text = $"{value.Platform} · {value.Status}\nGeneration {value.Generation} · Version {value.Version}\n{value.Error}";
+                AuthSdk.StateChanged += context.subscription; context.subscription(AuthSdk.State);
                 context.lastFrame = EditorApplication.timeSinceStartup;
                 EditorApplication.update += context.Update;
                 static void Add(VisualElement root, string text, Action action) { root.Add(new Button(() => { try { action(); } catch (Exception error) { UnityEngine.Debug.LogException(error); } }) { text = text }); }
@@ -41,7 +42,7 @@ namespace RiseOn.Auth.Editor {
         }
         internal static void Close() {
             if (active == null) return;
-            active.exiting = true; active.subscription?.Dispose(); active.subscription = null;
+            active.exiting = true; AuthSdk.StateChanged -= active.subscription; active.subscription = null;
             active.dock?.Root.SetEnabled(false); active = null;
         }
         internal static void Stop() { foreach (var overlay in instances.ToArray()) overlay.Dispose(); }
@@ -54,7 +55,7 @@ namespace RiseOn.Auth.Editor {
         }
         public void Dispose() {
             if (disposed) return;
-            disposed = true; EditorApplication.update -= Update; subscription?.Dispose(); instances.Remove(this);
+            disposed = true; EditorApplication.update -= Update; AuthSdk.StateChanged -= subscription; instances.Remove(this);
             if (active == this) active = null;
             dock.Dispose();
         }

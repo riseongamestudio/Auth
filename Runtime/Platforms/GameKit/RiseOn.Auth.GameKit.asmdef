@@ -2,6 +2,8 @@
   "name": "RiseOn.Auth.GameKit",
   "rootNamespace": "RiseOn.Auth.GameKit",
   "references": [
+    "UniTask",
+    "RiseOn.Core",
     "RiseOn.Auth",
     "Apple.GameKit",
     "Apple.Core"

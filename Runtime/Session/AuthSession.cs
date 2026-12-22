@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using RiseOn.Core;
 
 namespace RiseOn.Auth {
@@ -11,12 +12,14 @@ namespace RiseOn.Auth {
         private readonly Func<int, Task> delay;
         private readonly IAuthPlatform adapter;
         private readonly List<Observer> observers = new();
+        private const string Ended = "This session ended before the call finished. Read AuthSdk.State and retry.";
         private readonly TaskCompletionSource<bool> stopped = new();
-        private TaskCompletionSource<AuthResult<AuthState>> pending;
+        private TaskCompletionSource<Result<AuthState, AuthCode>> pending;
         private Task<bool> refreshing;
         private long attempt;
         private bool disposed, pendingManual;
         internal AuthState State { get; private set; }
+        internal bool Answered { get; private set; }
         internal AuthSession(IAuthPlatform adapter, long generation = 0, Func<int, Task> delay = null) {
             this.adapter = adapter; this.delay = delay ?? Task.Delay; State = AuthState.Initial(generation);
             adapter.Changed += Changed;
@@ -25,35 +28,35 @@ namespace RiseOn.Auth {
             var observer = new Observer(callback, () => observers.RemoveAll(item => item.Disposed));
             observers.Add(observer); observer.Deliver(State); return observer;
         }
-        internal Task<AuthResult<AuthState>> Connect(bool manual) {
-            if (disposed) return Task.FromResult(AuthResult<AuthState>.Failure(Error(AuthCode.StaleSession, "Connect")));
+        internal Task<Result<AuthState, AuthCode>> Connect(bool manual) {
+            if (disposed) return Task.FromResult(Failure(AuthCode.StaleSession, "Connect", Ended));
             if (pending != null) return manual && !pendingManual ? AfterAutomatic(this, pending.Task) : pending.Task;
             pendingManual = manual;
-            var completion = new TaskCompletionSource<AuthResult<AuthState>>();
+            var completion = new TaskCompletionSource<Result<AuthState, AuthCode>>();
             pending = completion;
-            _ = Start(this, manual, completion);
+            Start(this, manual, completion).Forget();
             return completion.Task;
 
             // The player asked for the sign-in sheet; an automatic attempt that fails quietly is not the answer to that.
-            static async Task<AuthResult<AuthState>> AfterAutomatic(AuthSession context, Task<AuthResult<AuthState>> automatic) {
+            static async Task<Result<AuthState, AuthCode>> AfterAutomatic(AuthSession context, Task<Result<AuthState, AuthCode>> automatic) {
                 var result = await automatic;
                 return context.disposed || context.State.Status is AuthStatus.SignedIn ? result : await context.Connect(true);
             }
-            static async Task Start(AuthSession context, bool manual, TaskCompletionSource<AuthResult<AuthState>> completion) {
+            static async UniTaskVoid Start(AuthSession context, bool manual, TaskCompletionSource<Result<AuthState, AuthCode>> completion) {
                 if (context.State.Status is AuthStatus.SignedIn) {
                     await context.RefreshAsync();
                     if (context.disposed || context.pending != completion) return;
                     if (context.State.Status is AuthStatus.SignedIn) { context.pending = null; completion.TrySetResult(context.Outcome()); return; }
                 }
                 var stamp = ++context.attempt;
-                context.Publish(AuthStatus.Connecting, null, null);
+                context.Publish(AuthStatus.Connecting, null, AuthCode.Success, null);
                 if (context.disposed || stamp != context.attempt) return;
                 using var leave = PlannedLeave.Begin();
                 try { context.adapter.Connect(manual, value => AuthThread.Post(() => Complete(context, stamp, value))); }
                 catch (Exception error) { Complete(context, stamp, context.Fault(error, "Connect")); }
                 if (completion.Task.IsCompleted) return;
                 await Task.WhenAny(completion.Task, context.delay(manual ? ManualLimit : AutomaticLimit));
-                if (context.pending == completion) Complete(context, stamp, new(error: context.NoAnswer("Connect")));
+                if (context.pending == completion) Complete(context, stamp, new(AuthCode.Unavailable, context.NoAnswer("Connect")));
 
                 static void Complete(AuthSession context, long stamp, NativeState native) {
                     if (context.disposed || stamp != context.attempt) return;
@@ -83,7 +86,7 @@ namespace RiseOn.Auth {
                 var stamp = context.attempt;
                 if (context.disposed) { context.refreshing = null; return true; }
                 try {
-                    var read = context.adapter.Refresh();
+                    var read = context.adapter.Refresh().AsTask();
                     if (await Task.WhenAny(read, context.stopped.Task, context.delay(ReadLimit)) != read) return context.disposed;
                     var native = await read;
                     if (!context.disposed && stamp == context.attempt) context.Apply(native);
@@ -92,48 +95,57 @@ namespace RiseOn.Auth {
                 return true;
             }
         }
-        internal async Task<AuthResult<AuthState>> ValidateAsync(long generation) {
+        internal async UniTask<Result<AuthState, AuthCode>> ValidateAsync(long generation) {
             bool answered = await RefreshAsync();
-            if (disposed || State.Generation != generation) return AuthResult<AuthState>.Failure(Error(AuthCode.StaleSession, "ValidateSession"));
-            if (State.Status is not AuthStatus.SignedIn) return AuthResult<AuthState>.Failure(State.Error ?? Error(AuthCode.NotStarted, "ValidateSession"));
-            return answered ? AuthResult<AuthState>.Success(State) : AuthResult<AuthState>.Failure(NoAnswer("ValidateSession"));
+            if (disposed || State.Generation != generation) return Failure(AuthCode.StaleSession, "ValidateSession", "The signed-in player changed or the session ended. Use the player from the current AuthSdk.State.");
+            if (State.Status is not AuthStatus.SignedIn) return State.Error != null ? Result<AuthState, AuthCode>.Failure(State.Code, State.Error) : Failure(AuthCode.NotStarted, "ValidateSession", "No player is signed in. Call AuthSdk.ConnectAsync.");
+            return answered ? Result<AuthState, AuthCode>.Success(State, AuthCode.Success) : Result<AuthState, AuthCode>.Failure(AuthCode.Unavailable, NoAnswer("ValidateSession"));
         }
-        internal async Task<AuthResult<AuthPhoto>> LoadPhoto(AuthPlayer player) {
-            if (player.Platform != adapter.Platform) return AuthResult<AuthPhoto>.Failure(Error(AuthCode.InvalidPlayer, "LoadPhoto"));
+        internal async UniTask<Result<AuthPhoto, AuthCode>> LoadPhoto(AuthPlayer player) {
+            if (player.Platform != adapter.Platform) return PhotoFailure(AuthCode.InvalidPlayer, new("LoadPhoto", "This player belongs to " + player.Platform + ", but the session is on " + adapter.Platform + "."));
             var valid = await ValidateAsync(player.Generation);
-            if (!valid.Succeeded) return AuthResult<AuthPhoto>.Failure(valid.Error);
-            AuthResult<AuthPhoto> result;
+            if (!valid.IsSuccess) return PhotoFailure(valid.Code, valid.Error);
+            Result<AuthPhoto, AuthCode> result;
             try {
-                var operation = player.photo != null ? player.photo() : adapter.LoadPhoto(player);
-                if (await Task.WhenAny(operation, stopped.Task, delay(PhotoLimit)) != operation) return AuthResult<AuthPhoto>.Failure(disposed ? Error(AuthCode.StaleSession, "LoadPhoto") : NoAnswer("LoadPhoto"));
+                var operation = (player.photo != null ? player.photo() : adapter.LoadPhoto(player)).AsTask();
+                if (await Task.WhenAny(operation, stopped.Task, delay(PhotoLimit)) != operation) return disposed ? PhotoFailure(AuthCode.StaleSession, new("LoadPhoto", Ended)) : PhotoFailure(AuthCode.Unavailable, NoAnswer("LoadPhoto"));
                 result = await operation;
-            } catch (Exception error) { result = AuthResult<AuthPhoto>.Failure(Fault(error, "LoadPhoto").error); }
+            } catch (Exception error) { var fault = Fault(error, "LoadPhoto"); result = PhotoFailure(fault.code, fault.error); }
             valid = await ValidateAsync(player.Generation);
-            return valid.Succeeded ? result : AuthResult<AuthPhoto>.Failure(valid.Error);
+            return valid.IsSuccess ? result : PhotoFailure(valid.Code, valid.Error);
+
+            static Result<AuthPhoto, AuthCode> PhotoFailure(AuthCode code, ResultError error) => Result<AuthPhoto, AuthCode>.Failure(code, error);
         }
         private AuthState Apply(NativeState native) {
-            if (native == null || (native.id != null && string.IsNullOrWhiteSpace(native.id))) native = new(error: Error(AuthCode.Configuration, "NativeState"));
-            var status = adapter is NotSetUpPlatform ? AuthStatus.LocalOnly : native.error?.Code is AuthCode.Configuration ? AuthStatus.Failed : native.id != null ? AuthStatus.SignedIn : AuthStatus.LocalOnly;
+            if (native == null) native = new(AuthCode.Configuration, new("NativeState", "The platform returned no player state. Check the platform setup."));
+            else if (native.id != null && string.IsNullOrWhiteSpace(native.id)) native = new(AuthCode.Configuration, new("NativeState", "The platform returned a player without an ID. Check the platform setup."));
+            var status = adapter is NotSetUpPlatform ? AuthStatus.LocalOnly : native.code is AuthCode.Configuration ? AuthStatus.Failed : native.id != null ? AuthStatus.SignedIn : AuthStatus.LocalOnly;
             var generation = State.Generation;
             if (State.Self?.Id != native.id || (State.Status is AuthStatus.SignedIn && status is not AuthStatus.SignedIn)) generation = AuthSdk.NextGeneration(generation);
             var player = native.id == null ? null : new AuthPlayer(adapter.Platform, native.id, native.name, generation, native.photo);
-            return Publish(status, player, native.error, generation);
+            return Publish(status, player, native.code, native.error, generation);
         }
-        private AuthState Publish(AuthStatus status, AuthPlayer self, AuthError error, long? generation = null) {
-            if (State.Status == status && State.Platform == adapter.Platform && State.Self?.Id == self?.Id && State.Self?.DisplayName == self?.DisplayName && (State.Error == null ? error == null : State.Error.Same(error))) return State;
-            State = new(status, adapter.Platform, self, error, generation ?? State.Generation, State.Version + 1);
+        private AuthState Publish(AuthStatus status, AuthPlayer self, AuthCode code, ResultError error, long? generation = null) {
+            if (status is not AuthStatus.Connecting) Answered = true;
+            if (State.Status == status && State.Platform == adapter.Platform && State.Self?.Id == self?.Id && State.Self?.DisplayName == self?.DisplayName && State.Code == code && Same(State.Error, error)) return State;
+            State = new(status, adapter.Platform, self, code, error, generation ?? State.Generation, State.Version + 1);
             var snapshot = State;
             foreach (var observer in observers.ToArray()) observer.Deliver(snapshot);
             return snapshot;
+
+            static bool Same(ResultError a, ResultError b) => a == null || b == null ? a == b : a.Operation == b.Operation && a.Message == b.Message && a.VendorDomain == b.VendorDomain && a.VendorCode == b.VendorCode;
         }
-        private AuthResult<AuthState> Outcome(AuthState state = null) { state ??= State; if (disposed || state.Generation != State.Generation) return AuthResult<AuthState>.Failure(Error(AuthCode.StaleSession, "Connect")); return state.Status is AuthStatus.Failed || state.Error?.Code is AuthCode.Unsupported ? AuthResult<AuthState>.Failure(state.Error) : AuthResult<AuthState>.Success(state); }
-        private AuthError NoAnswer(string operation) { return new(AuthCode.Unavailable, operation, adapter.Platform, "The platform did not answer in time."); }
-        private AuthError Error(AuthCode code, string operation) { return new(code, operation, adapter.Platform, code.ToString()); }
-        private NativeState Fault(Exception error, string operation) { return new(error: new(AuthCode.Configuration, operation, adapter.Platform, error.Message, error.GetType().FullName)); }
+        private Result<AuthState, AuthCode> Outcome(AuthState state = null) { state ??= State; if (disposed || state.Generation != State.Generation) return Failure(AuthCode.StaleSession, "Connect", Ended); return state.Status is AuthStatus.Failed || state.Code is AuthCode.Unsupported ? Result<AuthState, AuthCode>.Failure(state.Code, state.Error) : Result<AuthState, AuthCode>.Success(state, AuthCode.Success); }
+        private ResultError NoAnswer(string operation) { return new(operation, "The platform did not answer in time. Check the connection and retry."); }
+        private static Result<AuthState, AuthCode> Failure(AuthCode code, string operation, string message) { return Result<AuthState, AuthCode>.Failure(code, new(operation, message)); }
+        private NativeState Fault(Exception error, string operation) {
+            var message = string.IsNullOrWhiteSpace(error.Message) ? "The " + adapter.Platform + " adapter failed. Check the platform setup." : error.Message;
+            return new(AuthCode.Configuration, new(operation, message, vendorCode: error.GetType().FullName, exception: error));
+        }
         public void Dispose() {
             if (disposed) return;
             disposed = true; ++attempt; adapter.Changed -= Changed; adapter.Dispose(); stopped.TrySetResult(true);
-            pending?.TrySetResult(AuthResult<AuthState>.Failure(Error(AuthCode.StaleSession, "Shutdown"))); pending = null;
+            pending?.TrySetResult(Failure(AuthCode.StaleSession, "Shutdown", Ended)); pending = null;
             foreach (var observer in observers.ToArray()) observer.Dispose(); observers.Clear();
         }
         private sealed class Observer : IDisposable {

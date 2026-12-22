@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Cysharp.Threading.Tasks;
+using System;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -7,6 +8,8 @@ using NUnit.Framework;
 using RiseOn.Auth.Editor;
 using RiseOn.Debug;
 using RiseOn.Debug.Editor;
+using RiseOn.Core;
+
 namespace RiseOn.Auth.Tests {
     public sealed class NotSetUpTests {
 
@@ -50,9 +53,9 @@ namespace RiseOn.Auth.Tests {
             AuthThread.Capture();
             using var session = new AuthSession(new NotSetUpPlatform());
             var connected = await session.Connect(false);
-            Assert.That(connected.Succeeded, Is.True);
+            Assert.That(connected.IsSuccess, Is.True);
             Assert.That(connected.Value.Status, Is.EqualTo(AuthStatus.LocalOnly));
-            Assert.That(connected.Value.Error.Code, Is.EqualTo(AuthCode.Configuration));
+            Assert.That(connected.Value.Code, Is.EqualTo(AuthCode.Configuration));
             Assert.That(connected.Value.Error.Message, Is.EqualTo(NotSetUpPlatform.Message));
             await session.RefreshAsync();
             Assert.That(session.State.Status, Is.EqualTo(AuthStatus.LocalOnly));

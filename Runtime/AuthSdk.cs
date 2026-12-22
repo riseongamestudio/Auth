@@ -1,8 +1,9 @@
 ﻿using System;
-using System.Collections.Generic;
+using System.ComponentModel;
 using System.Threading;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using RiseOn.Bootstrap;
+using RiseOn.Core;
 using UnityEngine;
 
 namespace RiseOn.Auth {
@@ -10,57 +11,47 @@ namespace RiseOn.Auth {
         private static AuthSession session;
         private static AuthHost host;
         internal static long NextGeneration(long floor = 0) { generation = Math.Max(generation, floor) + 1; return generation; }
-        private static readonly List<Subscription> subscriptions = new();
         private static long generation;
         private static bool notSetUpReported;
         private static AuthState initial = AuthState.Initial();
         internal static readonly AuthBootStep boot = new();
         public static BootStep Boot => boot;
+        /// <summary>True once the platform has answered the current session, signed in or not.</summary>
+        public static bool IsReady => session is { Answered: true };
         public static AuthState State => session?.State ?? initial;
+        /// <summary>Raised on the main thread when <see cref="State"/> changes. Nothing is replayed, so read State after subscribing.</summary>
+        public static event Action<AuthState> StateChanged;
         internal static Func<IAuthPlatform> editorPlatform;
         internal static Func<IAuthPlatform> gameKitPlatform;
         internal static Action editorStarted;
         internal static Action editorStopped;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset() {
-            session = null; host = null; subscriptions.Clear(); notSetUpReported = false; initial = AuthState.Initial(NextGeneration());
+            session = null; host = null; StateChanged = null; notSetUpReported = false; initial = AuthState.Initial(NextGeneration());
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         private static void Capture() { AuthThread.Capture(); }
-        public static IDisposable ObserveState(Action<AuthState> callback) {
-            return AuthThread.Call<IDisposable>(() => {
-                var subscription = new Subscription(callback);
-                subscriptions.Add(subscription);
-                if (session != null) subscription.Attach(session); else subscription.Deliver(initial);
-                return subscription;
-            });
+        /// <summary>Signs the player in, showing the platform's sign-in UI when needed. Before Boot has run it waits for it.</summary>
+        public static async UniTask<Result<AuthState, AuthCode>> ConnectAsync(CancellationToken token = default) {
+            if (await WaitForSession(nameof(ConnectAsync), token) is { } failure) return failure;
+            return await Connect(true, token);
         }
-        public static Task<AuthResult<AuthState>> ConnectAsync(CancellationToken token = default) { return Connect(true, token); }
         /// <summary>Opens the platform's official account-management instructions. Completion acknowledges overlay dispatch or a successful system-browser open, not that a page loaded or the account changed.</summary>
         /// <remarks>Does not require Boot or sign in. Cancellation after dispatch cancels only the waiter; it does not close the browser.</remarks>
-        public static Task<AuthResult<AuthAccountHelpPresentation>> OpenAccountHelpAsync(CancellationToken token = default) {
-            return AuthThread.Run(() => AccountHelp.OpenAsync(AccountHelpNative.Platform, token, AccountHelpNative.OpenAsync));
+        public static async UniTask<Result<AuthAccountHelpPresentation, AuthCode>> OpenAccountHelpAsync(CancellationToken token = default) {
+            await UniTask.SwitchToMainThread(token);
+            return await AccountHelp.OpenAsync(AccountHelpNative.Platform, token, AccountHelpNative.OpenAsync);
         }
-        internal static Task<AuthResult<AuthState>> Connect(bool manual, CancellationToken token) {
-            return AuthThread.Run(() => {
-                if (token.IsCancellationRequested) return Task.FromResult(AuthResult<AuthState>.Failure(new AuthError(AuthCode.Canceled, "Connect", State.Platform, "The waiter was canceled.")));
-                if (session == null && manual) return Task.FromResult(AuthResult<AuthState>.Failure(new AuthError(AuthCode.NotStarted, "Connect", State.Platform, "Run AuthSdk.Boot first.")));
-                if (session == null) {
-                    session = new AuthSession(CreatePlatform(), generation);
-                    var owner = new GameObject("RiseOn Auth"); UnityEngine.Object.DontDestroyOnLoad(owner); host = owner.AddComponent<AuthHost>();
-                    var created = session;
-                    foreach (var observer in subscriptions.ToArray()) {
-                        if (!ReferenceEquals(session, created)) break;
-                        observer.Attach(created);
-                    }
-                    if (!ReferenceEquals(session, created)) return StartupRetired(created);
-                    if (Application.isEditor) editorStarted?.Invoke();
-                    if (!ReferenceEquals(session, created)) return StartupRetired(created);
-                }
-                return AuthThread.Wait(session.Connect(manual), token, State.Platform, "Connect");
-            });
-
-            static Task<AuthResult<AuthState>> StartupRetired(AuthSession retired) => Task.FromResult(AuthResult<AuthState>.Failure(new AuthError(AuthCode.StaleSession, "Connect", retired.State.Platform, "This session ended during startup.")));
+        // Also the boot step's entry: it must not wait for its own Boot.
+        internal static async UniTask<Result<AuthState, AuthCode>> Connect(bool manual, CancellationToken token) {
+            await UniTask.SwitchToMainThread(token);
+            if (session == null) {
+                var created = Adopt(new AuthSession(CreatePlatform(), generation));
+                var owner = new GameObject("RiseOn Auth"); UnityEngine.Object.DontDestroyOnLoad(owner); host = owner.AddComponent<AuthHost>();
+                if (Application.isEditor) editorStarted?.Invoke();
+                if (!ReferenceEquals(session, created)) return Result<AuthState, AuthCode>.Failure(AuthCode.StaleSession, new ResultError("Connect", "This session ended during startup. Retry."));
+            }
+            return await AuthThread.Wait(session.Connect(manual), token);
 
             static IAuthPlatform CreatePlatform() {
                 switch (Application.platform) {
@@ -87,16 +78,43 @@ namespace RiseOn.Auth {
             }
         }
         /// <summary>Consumer adapters await this immediately before a service operation; it reads native identity without sign-in UI.</summary>
-        public static Task<AuthResult<AuthState>> ValidateSessionAsync(long sessionGeneration, CancellationToken token = default) {
-            return AuthThread.Run(() => session == null
-                ? Task.FromResult(AuthResult<AuthState>.Failure(new AuthError(AuthCode.NotStarted, "ValidateSession", State.Platform, "Run AuthSdk.Boot first.")))
-                : AuthThread.Wait(session.ValidateAsync(sessionGeneration), token, State.Platform, "ValidateSession"));
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public static async UniTask<Result<AuthState, AuthCode>> ValidateSessionAsync(long sessionGeneration, CancellationToken token = default) {
+            if (await WaitForSession(nameof(ValidateSessionAsync), token) is { } failure) return failure;
+            return await AuthThread.Wait(session.ValidateAsync(sessionGeneration).AsTask(), token);
         }
-        internal static Task<AuthResult<AuthPhoto>> LoadPhotoAsync(AuthPlayer player, CancellationToken token) {
-            return AuthThread.Run(() => {
-                if (token.IsCancellationRequested) return Task.FromResult(AuthResult<AuthPhoto>.Failure(new AuthError(AuthCode.Canceled, "LoadPhoto", player.Platform, "The waiter was canceled.")));
-                return session == null ? Task.FromResult(AuthResult<AuthPhoto>.Failure(new AuthError(AuthCode.StaleSession, "LoadPhoto", player.Platform, "This session has ended."))) : AuthThread.Wait(session.LoadPhoto(player), token, player.Platform, "LoadPhoto");
-            });
+        internal static async UniTask<Result<AuthPhoto, AuthCode>> LoadPhotoAsync(AuthPlayer player, CancellationToken token) {
+            await UniTask.SwitchToMainThread(token);
+            if (session == null) return Result<AuthPhoto, AuthCode>.Failure(AuthCode.StaleSession, new ResultError("LoadPhoto", "This session has ended. Use the player from the current AuthSdk.State."));
+            return await AuthThread.Wait(session.LoadPhoto(player).AsTask(), token);
+        }
+        // Null once a session exists. Otherwise Boot finished without one, and this says why.
+        private static async UniTask<Result<AuthState, AuthCode>> WaitForSession(string operation, CancellationToken token) {
+            await UniTask.SwitchToMainThread(token);
+            if (session != null) return null;
+            BootResult outcome;
+            try { outcome = await boot.WhenReady(token); }
+            catch (InvalidOperationException error) { return Result<AuthState, AuthCode>.Failure(AuthCode.NotStarted, new ResultError(operation, error.Message, exception: error)); }
+            if (session != null) return null;
+            var reason = outcome.Failure?.Message ?? outcome.Reason ?? outcome.Outcome.ToString();
+            var code = outcome.Outcome switch { BootOutcome.NotApplicable => AuthCode.Unsupported, BootOutcome.Failed => AuthCode.Configuration, _ => AuthCode.NotStarted };
+            return Result<AuthState, AuthCode>.Failure(code,
+                new ResultError(operation, "Auth did not start (" + reason + "). Check the Auth step in the boot profile and BootstrapSdk.Report."));
+        }
+        // Makes this the running session and forwards its changes to StateChanged.
+        private static AuthSession Adopt(AuthSession value) {
+            session = value;
+            // Version 0 is the blank state a new session starts with, not a change.
+            value.Observe(state => { if (state.Version > 0) Raise(state); });
+            return value;
+        }
+        private static void Raise(AuthState state) {
+            if (StateChanged is not { } handlers) return;
+            foreach (Action<AuthState> handler in handlers.GetInvocationList()) {
+                // A handler may move the state on or end the session; every subscriber has then been given the newer one.
+                if (!ReferenceEquals(State, state)) return;
+                try { handler(state); } catch (Exception error) { UnityEngine.Debug.LogException(error); }
+            }
         }
         internal static void Resume() { if (session != null) _ = session.RefreshAsync(); }
         internal static void Destroyed(AuthHost owner) { if (host == owner) Shutdown(); }
@@ -105,30 +123,10 @@ namespace RiseOn.Auth {
             var stopped = session; session = null;
             var owner = host; host = null;
             var reset = initial = AuthState.Initial(NextGeneration());
-            foreach (var observer in subscriptions.ToArray()) observer.Detach();
             stopped?.Dispose();
             if (owner != null) { if (Application.isPlaying) UnityEngine.Object.Destroy(owner.gameObject); else UnityEngine.Object.DestroyImmediate(owner.gameObject); }
-            foreach (var observer in subscriptions.ToArray()) {
-                // An observer may synchronously start a newer session while receiving reset.
-                if (session != null || !ReferenceEquals(initial, reset)) break;
-                observer.Deliver(reset);
-            }
-        }
-        private sealed class Subscription : IDisposable {
-            private readonly Action<AuthState> callback;
-            private IDisposable attached;
-            private bool disposed;
-            private AuthState delivered;
-            internal Subscription(Action<AuthState> callback) { this.callback = callback ?? throw new ArgumentNullException(nameof(callback)); }
-            internal void Detach() { attached?.Dispose(); attached = null; }
-            internal void Attach(AuthSession value) {
-                if (disposed) return;
-                Detach();
-                var next = value.Observe(Deliver);
-                if (disposed || !ReferenceEquals(session, value)) next.Dispose(); else attached = next;
-            }
-            internal void Deliver(AuthState state) { if (!disposed && (delivered == null || delivered.Version != state.Version || delivered.Generation != state.Generation || delivered.Status != state.Status || delivered.Platform != state.Platform)) { delivered = state; try { callback(state); } catch (Exception error) { UnityEngine.Debug.LogException(error); } } }
-            public void Dispose() { AuthThread.Post(() => { disposed = true; Detach(); subscriptions.Remove(this); }); }
+            // A waiter released by the disposal may already have started a newer session.
+            Raise(reset);
         }
     }
 }

@@ -4,18 +4,20 @@ using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using RiseOn.Bootstrap;
+using RiseOn.Core;
 
 namespace RiseOn.Auth.Tests {
     internal sealed class AuthFacadeReentrantOutcomeTests {
         private Func<IAuthPlatform> factory;
         private Action started, stopped;
+        private Action<AuthState> subscription;
         [SetUp] public void Setup() {
             Assert.That(SynchronizationContext.Current?.GetType().FullName, Is.EqualTo("UnityEngine.UnitySynchronizationContext"));
             AuthThread.Capture(); factory = AuthSdk.editorPlatform; started = AuthSdk.editorStarted; stopped = AuthSdk.editorStopped;
             AuthSdk.editorStarted = null; AuthSdk.editorStopped = null; AuthSdk.Shutdown();
         }
         [TearDown] public void Cleanup() {
-            AuthSdk.Shutdown(); AuthSdk.editorPlatform = factory; AuthSdk.editorStarted = started; AuthSdk.editorStopped = stopped;
+            AuthSdk.StateChanged -= subscription; AuthSdk.Shutdown(); AuthSdk.editorPlatform = factory; AuthSdk.editorStarted = started; AuthSdk.editorStopped = stopped;
         }
         [Test] public void FacadeRejectsReentrantRetirement(
             [Values(false, true)] bool boot, [Values(false, true)] bool changed,
@@ -26,7 +28,7 @@ namespace RiseOn.Auth.Tests {
                 Assert.That(initialize.IsCompleted, Is.True); Assert.That(initialize.Result.Outcome, Is.EqualTo(BootOutcome.Degraded));
             }
             var callbacks = 0; Task<BootResult> replacement = null;
-            using var subscription = AuthSdk.ObserveState(state => {
+            subscription = state => {
                 if (state.Self?.Id != "a" || callbacks != 0) return;
                 ++callbacks;
                 if (transition is "shutdown" or "replacement") {
@@ -36,9 +38,10 @@ namespace RiseOn.Auth.Tests {
                         replacement = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask(); next.Complete(new("new"));
                     }
                 } else platform.Emit(transition == "signout" ? new NativeState() : new NativeState("b"));
-            });
+            };
+            AuthSdk.StateChanged += subscription;
             var bootCall = boot ? AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask() : null;
-            var connectCall = boot ? null : AuthSdk.ConnectAsync();
+            var connectCall = boot ? null : AuthSdk.ConnectAsync().AsTask();
             if (changed) platform.Emit(new("a")); else platform.Complete(new("a"));
             Assert.That(callbacks, Is.EqualTo(1));
             if (boot) {
@@ -47,9 +50,9 @@ namespace RiseOn.Auth.Tests {
                 Assert.That(bootCall.Result.Outcome, Is.EqualTo(BootOutcome.Failed));
             } else {
                 Assert.That(connectCall.IsCompleted, Is.True);
-                TestContext.WriteLine($"boot={boot};changed={changed};transition={transition};success={connectCall.Result.Succeeded};code={connectCall.Result.Error?.Code}");
-                Assert.That(connectCall.Result.Succeeded, Is.False); Assert.That(connectCall.Result.Error.Code, Is.EqualTo(AuthCode.StaleSession));
-                Assert.That(connectCall.Result.Value, Is.Null);
+                TestContext.WriteLine($"boot={boot};changed={changed};transition={transition};success={connectCall.Result.IsSuccess};code={connectCall.Result.Code}");
+                Assert.That(connectCall.Result.IsSuccess, Is.False); Assert.That(connectCall.Result.Code, Is.EqualTo(AuthCode.StaleSession));
+                Assert.That(connectCall.Result.TryGetValue(out var returned), Is.False); Assert.That(returned, Is.Null);
             }
             if (transition == "replacement") {
                 Assert.That(replacement.IsCompleted, Is.True); Assert.That(replacement.Result.Outcome, Is.EqualTo(BootOutcome.Succeeded));
@@ -67,8 +70,8 @@ namespace RiseOn.Auth.Tests {
             internal void Complete(NativeState value) { state = value; pending(value); }
             internal void Emit(NativeState value) { state = value; changed?.Invoke(value); }
             public NativeState Read() { return state; }
-            public Task<NativeState> Refresh() { return Task.FromResult(state); }
-            public Task<AuthResult<AuthPhoto>> LoadPhoto(AuthPlayer player) { throw new InvalidOperationException("No real SDK calls in lifecycle regressions."); }
+            public UniTask<NativeState> Refresh() { return UniTask.FromResult(state); }
+            public UniTask<Result<AuthPhoto, AuthCode>> LoadPhoto(AuthPlayer player) { throw new InvalidOperationException("No real SDK calls in lifecycle regressions."); }
             public void Dispose() { }
         }
     }

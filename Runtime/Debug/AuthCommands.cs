@@ -7,12 +7,12 @@ namespace RiseOn.Auth {
         private static DebugResult Status() {
             var state = AuthSdk.State;
             // Identity, photo URLs, and credentials never enter diagnostic output.
-            return DebugResult.Success($"{state.Platform}: {state.Status}; generation={state.Generation}; version={state.Version}; error={state.Error}");
+            return DebugResult.Success($"{state.Platform}: {state.Status}; generation={state.Generation}; version={state.Version}; code={state.Code}; error={state.Error}");
         }
         [DebugAction("Connect")]
         private static async Task<DebugResult> Connect() {
             var result = await AuthSdk.ConnectAsync();
-            return result.Succeeded ? DebugResult.Success(result.Value.Status.ToString()) : DebugResult.Failed(result.Error.ToString());
+            return result.IsSuccess ? DebugResult.Success(result.Value.Status.ToString()) : DebugResult.Failed(result.ToString());
         }
     }
 }

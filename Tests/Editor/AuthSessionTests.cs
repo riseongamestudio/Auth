@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Cysharp.Threading.Tasks;
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -6,6 +7,8 @@ using System.Xml.Linq;
 using NUnit.Framework;
 using RiseOn.Auth.Editor;
 using UnityEngine;
+
+using RiseOn.Core;
 
 namespace RiseOn.Auth.Tests {
     internal sealed class AuthSessionTests {
@@ -27,7 +30,7 @@ namespace RiseOn.Auth.Tests {
             var session = Create(out var platform);
             var first = session.Connect(true); var second = session.Connect(true); var third = session.Connect(false);
             Assert.That(first, Is.SameAs(second)); Assert.That(first, Is.SameAs(third)); Assert.That(platform.connects, Is.EqualTo(1));
-            platform.Complete(new("a")); Assert.That(first.Result.Succeeded, Is.True);
+            platform.Complete(new("a")); Assert.That(first.Result.IsSuccess, Is.True);
         }
         [Test] public async Task ManualConnectDuringTheAutomaticOneShowsTheSheetOnlyWhenStillNeeded() {
             var session = Create(out var platform);
@@ -42,8 +45,10 @@ namespace RiseOn.Auth.Tests {
         }
         [Test] public async Task CancelingWaiterLeavesNativeAttemptAndOtherWaiterAlive() {
             var session = Create(out var platform); using var cancellation = new CancellationTokenSource();
-            var native = session.Connect(false); var waiter = AuthThread.Wait(native, cancellation.Token, AuthPlatform.Android, "Connect");
-            cancellation.Cancel(); Assert.That((await waiter).Error.Code, Is.EqualTo(AuthCode.Canceled)); Assert.That(native.IsCompleted, Is.False);
+            var native = session.Connect(false); var waiter = AuthThread.Wait(native, cancellation.Token);
+            cancellation.Cancel();
+            try { await waiter; Assert.Fail("A canceled wait must throw."); } catch (OperationCanceledException) { }
+            Assert.That(native.IsCompleted, Is.False);
             platform.Complete(new("a")); Assert.That((await native).Value.Status, Is.EqualTo(AuthStatus.SignedIn));
         }
         [TestCase(false)] [TestCase(true)] public async Task MissingAnswerEndsTheAttemptAndALateAnswerStillCounts(bool manual) {
@@ -54,7 +59,7 @@ namespace RiseOn.Auth.Tests {
             Assert.That(task.IsCompleted, Is.False); Assert.That(session.State.Status, Is.EqualTo(AuthStatus.Connecting));
             Assert.That(limits[0].limit, Is.EqualTo(manual ? AuthSession.ManualLimit : AuthSession.AutomaticLimit));
             limits[0].passed.SetResult(true);
-            Assert.That((await task).Value.Status, Is.EqualTo(AuthStatus.LocalOnly)); Assert.That(session.State.Error.Code, Is.EqualTo(AuthCode.Unavailable));
+            Assert.That((await task).Value.Status, Is.EqualTo(AuthStatus.LocalOnly)); Assert.That(session.State.Code, Is.EqualTo(AuthCode.Unavailable));
             platform.native = new("a"); late(platform.native);
             for (int i = 0; i < 100 && session.State.Status is not AuthStatus.SignedIn; ++i) await Task.Yield();
             Assert.That(session.State.Self.Id, Is.EqualTo("a"));
@@ -63,23 +68,23 @@ namespace RiseOn.Auth.Tests {
             var platform = new Fake(); bool expire = false;
             using var session = new AuthSession(platform, 0, _ => expire ? Task.CompletedTask : new TaskCompletionSource<bool>().Task);
             _ = session.Connect(false); platform.Complete(new("a"));
-            platform.unanswered = new TaskCompletionSource<NativeState>(); expire = true;
-            Assert.That((await session.ValidateAsync(session.State.Generation)).Error.Code, Is.EqualTo(AuthCode.Unavailable));
+            platform.unanswered = new UniTaskCompletionSource<NativeState>(); expire = true;
+            Assert.That((await session.ValidateAsync(session.State.Generation)).Code, Is.EqualTo(AuthCode.Unavailable));
             Assert.That(session.State.Self.Id, Is.EqualTo("a"));
             platform.unanswered = null;
-            Assert.That((await session.ValidateAsync(session.State.Generation)).Succeeded, Is.True);
+            Assert.That((await session.ValidateAsync(session.State.Generation)).IsSuccess, Is.True);
         }
         [TestCase(AuthCode.Canceled)] [TestCase(AuthCode.AuthenticationFailed)] [TestCase(AuthCode.Unavailable)]
         public void RecoverableNativeFailureKeepsExactOutcomeAndLocalOnly(AuthCode code) {
             var session = Create(out var platform); var task = session.Connect(false);
-            var error = new AuthError(code, "Connect", AuthPlatform.Android, "native", "Vendor", "42");
-            platform.Complete(new(error: error)); Assert.That(task.Result.Succeeded, Is.True);
-            Assert.That(session.State.Status, Is.EqualTo(AuthStatus.LocalOnly)); Assert.That(session.State.Self, Is.Null); Assert.That(session.State.Error, Is.SameAs(error));
+            var error = new ResultError("Connect", "native", "Vendor", "42");
+            platform.Complete(new(code, error)); Assert.That(task.Result.IsSuccess, Is.True);
+            Assert.That(session.State.Status, Is.EqualTo(AuthStatus.LocalOnly)); Assert.That(session.State.Self, Is.Null); Assert.That(session.State.Error, Is.SameAs(error)); Assert.That(session.State.Code, Is.EqualTo(code));
         }
         [Test] public void ConfigurationFailureIsFailed() {
             var session = Create(out var platform); var task = session.Connect(false);
-            platform.Complete(new(error: new(AuthCode.Configuration, "Connect", AuthPlatform.Android, "setup")));
-            Assert.That(task.Result.Succeeded, Is.False); Assert.That(session.State.Status, Is.EqualTo(AuthStatus.Failed));
+            platform.Complete(new(AuthCode.Configuration, new("Connect", "setup")));
+            Assert.That(task.Result.IsSuccess, Is.False); Assert.That(session.State.Status, Is.EqualTo(AuthStatus.Failed));
         }
         [Test] public void NativeEventDuringConnectWinsOverOldCallback() {
             var session = Create(out var platform); var task = session.Connect(false); var old = platform.pending;
@@ -90,47 +95,47 @@ namespace RiseOn.Auth.Tests {
             var session = Create(out var platform); _ = session.Connect(false); platform.Complete(new("a")); var old = session.State.Self;
             platform.Emit(new("b")); var generation = session.State.Generation; platform.Emit(new("b"));
             Assert.That(generation, Is.GreaterThan(old.Generation)); Assert.That(session.State.Generation, Is.EqualTo(generation));
-            Assert.That((await session.LoadPhoto(old)).Error.Code, Is.EqualTo(AuthCode.StaleSession));
+            Assert.That((await session.LoadPhoto(old)).Code, Is.EqualTo(AuthCode.StaleSession));
         }
         [Test] public async Task LostAuthenticationClearsSelfAndResumeDoesNotOpenUi() {
             var session = Create(out var platform); _ = session.Connect(false); platform.Complete(new("a")); var generation = session.State.Generation;
-            platform.native = new(error: new(AuthCode.AuthenticationFailed, "ReadState", AuthPlatform.Android, "lost")); await session.RefreshAsync();
+            platform.native = new(AuthCode.AuthenticationFailed, new("ReadState", "lost")); await session.RefreshAsync();
             Assert.That(session.State.Status, Is.EqualTo(AuthStatus.LocalOnly)); Assert.That(session.State.Self, Is.Null);
             Assert.That(session.State.Generation, Is.GreaterThan(generation)); Assert.That(platform.connects, Is.EqualTo(1));
         }
         [Test] public async Task ResumeReadsNativeIdentityInsteadOfCachedSelf() {
             var session = Create(out var platform); _ = session.Connect(false); platform.Complete(new("a")); var generation = session.State.Generation;
             platform.native = new("b"); var result = await session.ValidateAsync(generation);
-            Assert.That(result.Error.Code, Is.EqualTo(AuthCode.StaleSession)); Assert.That(session.State.Self.Id, Is.EqualTo("b"));
+            Assert.That(result.Code, Is.EqualTo(AuthCode.StaleSession)); Assert.That(session.State.Self.Id, Is.EqualTo("b"));
         }
         [Test] public async Task AlreadySignedInConnectDoesNotPromptAgain() {
             var session = Create(out var platform); _ = session.Connect(false); platform.Complete(new("a"));
             Assert.That((await session.Connect(true)).Value.Status, Is.EqualTo(AuthStatus.SignedIn)); Assert.That(platform.connects, Is.EqualTo(1));
         }
         [Test] public void RetryAfterCancelUsesExplicitManualAttempt() {
-            var session = Create(out var platform); _ = session.Connect(false); platform.Complete(new(error: new(AuthCode.Canceled, "Connect", AuthPlatform.Android, "cancel")));
-            var retry = session.Connect(true); Assert.That(platform.manual, Is.True); platform.Complete(new("a")); Assert.That(retry.Result.Succeeded, Is.True);
+            var session = Create(out var platform); _ = session.Connect(false); platform.Complete(new(AuthCode.Canceled, new("Connect", "cancel")));
+            var retry = session.Connect(true); Assert.That(platform.manual, Is.True); platform.Complete(new("a")); Assert.That(retry.Result.IsSuccess, Is.True);
         }
         [Test] public async Task MissingPhotoSucceedsWithNull() {
             var session = Create(out var platform); _ = session.Connect(false); platform.Complete(new("a"));
-            var result = await session.LoadPhoto(session.State.Self); Assert.That(result.Succeeded, Is.True); Assert.That(result.Value, Is.Null);
+            var result = await session.LoadPhoto(session.State.Self); Assert.That(result.IsSuccess, Is.True); Assert.That(result.Value, Is.Null);
         }
         [Test] public async Task PhotoFromDifferentPlatformFailsBeforeNativeLoad() {
             var session = Create(out var platform); _ = session.Connect(false); platform.Complete(new("a"));
             var player = AuthPlayer.FromPlatformId(AuthPlatform.IOS, "b", session.State.Generation);
-            Assert.That((await session.LoadPhoto(player)).Error.Code, Is.EqualTo(AuthCode.InvalidPlayer)); Assert.That(platform.photos, Is.Zero);
+            Assert.That((await session.LoadPhoto(player)).Code, Is.EqualTo(AuthCode.InvalidPlayer)); Assert.That(platform.photos, Is.Zero);
         }
         [Test] public async Task IdentitySwitchWhilePhotoLoadsRejectsOldPhoto() {
-            var session = Create(out var platform); var photo = new TaskCompletionSource<AuthResult<AuthPhoto>>();
+            var session = Create(out var platform); var photo = new UniTaskCompletionSource<Result<AuthPhoto, AuthCode>>();
             _ = session.Connect(false); platform.Complete(new("a", photo: () => photo.Task));
             var task = session.LoadPhoto(session.State.Self); await Task.Yield(); await Task.Yield();
-            platform.Emit(new("b")); photo.SetResult(AuthResult<AuthPhoto>.Success(new(new byte[] {1,2})));
-            Assert.That((await task).Error.Code, Is.EqualTo(AuthCode.StaleSession));
+            platform.Emit(new("b")); photo.TrySetResult(Result<AuthPhoto, AuthCode>.Success(new(new byte[] {1,2}), AuthCode.Success));
+            Assert.That((await task).Code, Is.EqualTo(AuthCode.StaleSession));
         }
         [Test] public async Task DisposalReleasesListenersAndCompletesPendingWaiter() {
             var session = Create(out var platform); var task = session.Connect(false); var late = platform.pending;
             session.Dispose(); late(new("a"));
-            Assert.That((await task).Error.Code, Is.EqualTo(AuthCode.StaleSession)); Assert.That(platform.Listeners, Is.Zero); Assert.That(platform.disposed, Is.True);
+            Assert.That((await task).Code, Is.EqualTo(AuthCode.StaleSession)); Assert.That(platform.Listeners, Is.Zero); Assert.That(platform.disposed, Is.True);
         }
         [Test] public void ObserverDisposalStopsDeliveryAndSupportsReentrantSubscription() {
             var session = Create(out var platform); var seen = 0; var second = 0; IDisposable nested = null;
@@ -147,7 +152,7 @@ namespace RiseOn.Auth.Tests {
         }
         [Test] public void MalformedNativePlayerIsConfigurationFailure() {
             var session = Create(out var platform); var task = session.Connect(false); platform.Complete(new(" "));
-            Assert.That(task.Result.Error.Code, Is.EqualTo(AuthCode.Configuration));
+            Assert.That(task.Result.Code, Is.EqualTo(AuthCode.Configuration));
         }
         [Test] public void PhotoCopiesManagedBytes() {
             var data = new byte[] { 1,2,3 }; var photo = new AuthPhoto(data); data[0] = 9; Assert.That(photo.Png.Span[0], Is.EqualTo(1));
@@ -173,7 +178,7 @@ namespace RiseOn.Auth.Tests {
         [Test] public void ReentrantRetryDoesNotReplaceThePreviousCallersOutcome() {
             var session = Create(out var platform);
             using var observer = session.Observe(value => { if (value.Status is AuthStatus.LocalOnly) _ = session.Connect(true); });
-            var first = session.Connect(false); platform.Complete(new(error: new(AuthCode.Canceled,"Connect",AuthPlatform.Android,"cancel")));
+            var first = session.Connect(false); platform.Complete(new(AuthCode.Canceled, new("Connect", "cancel")));
             Assert.That(first.Result.Value.Status, Is.EqualTo(AuthStatus.LocalOnly)); Assert.That(session.State.Status, Is.EqualTo(AuthStatus.Connecting));
         }
         [Test] public void AppIdValidationDetectsExternalVendorManifestChanges() {
@@ -216,9 +221,9 @@ namespace RiseOn.Auth.Tests {
             internal void Complete(NativeState value) { native = value; pending(value); }
             internal void Emit(NativeState value) { native = value; changed?.Invoke(value); }
             public NativeState Read() { return native; }
-            internal TaskCompletionSource<NativeState> unanswered;
-            public Task<NativeState> Refresh() { return unanswered?.Task ?? Task.FromResult(native); }
-            public Task<AuthResult<AuthPhoto>> LoadPhoto(AuthPlayer player) { ++photos; return Task.FromResult(AuthResult<AuthPhoto>.Success(null)); }
+            internal UniTaskCompletionSource<NativeState> unanswered;
+            public UniTask<NativeState> Refresh() { return unanswered?.Task ?? UniTask.FromResult(native); }
+            public UniTask<Result<AuthPhoto, AuthCode>> LoadPhoto(AuthPlayer player) { ++photos; return UniTask.FromResult(Result<AuthPhoto, AuthCode>.Success(null, AuthCode.Success)); }
             public void Dispose() { disposed = true; }
         }
     }

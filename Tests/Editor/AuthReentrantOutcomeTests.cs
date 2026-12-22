@@ -1,8 +1,11 @@
-﻿using System;
+﻿using Cysharp.Threading.Tasks;
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
+
+using RiseOn.Core;
 
 namespace RiseOn.Auth.Tests {
     internal sealed class AuthReentrantOutcomeTests {
@@ -17,7 +20,7 @@ namespace RiseOn.Auth.Tests {
         [TestCase(true, "shutdown")] [TestCase(true, "replacement")] [TestCase(true, "signout")] [TestCase(true, "account")] [TestCase(true, "roundtrip")]
         public void DetachedConnectRejectsReentrantRetirement(bool changed, string transition) {
             var session = Create(out var platform); AuthSession replacement = null;
-            Task<AuthResult<AuthState>> replacementCall = null; var callbacks = 0; var retiredGeneration = -1L;
+            Task<Result<AuthState, AuthCode>> replacementCall = null; var callbacks = 0; var retiredGeneration = -1L;
             using var subscription = session.Observe(state => {
                 if (state.Self?.Id != "a" || callbacks != 0) return;
                 ++callbacks; retiredGeneration = state.Generation;
@@ -36,10 +39,10 @@ namespace RiseOn.Auth.Tests {
             Assert.That(callbacks, Is.EqualTo(1));
             Assert.That(call.IsCompleted, Is.True, "The detached caller must terminate synchronously.");
             var result = call.GetAwaiter().GetResult();
-            TestContext.WriteLine($"changed={changed};transition={transition};success={result.Succeeded};code={result.Error?.Code};returned={result.Value?.Self?.Id};generation={retiredGeneration};current={session.State.Generation}");
-            Assert.That(result.Succeeded, Is.False, "An observer retired the published authorization before Connect returned.");
-            Assert.That(result.Error.Code, Is.EqualTo(AuthCode.StaleSession));
-            Assert.That(result.Value, Is.Null);
+            TestContext.WriteLine($"changed={changed};transition={transition};success={result.IsSuccess};code={result.Code};returned={(result.IsSuccess ? result.Value.Self?.Id : null)};generation={retiredGeneration};current={session.State.Generation}");
+            Assert.That(result.IsSuccess, Is.False, "An observer retired the published authorization before Connect returned.");
+            Assert.That(result.Code, Is.EqualTo(AuthCode.StaleSession));
+            Assert.That(result.TryGetValue(out var returned), Is.False); Assert.That(returned, Is.Null);
             if (transition is "shutdown" or "replacement") {
                 Assert.That(platform.listeners, Is.Zero); Assert.That(platform.disposed, Is.True);
                 var stopped = session.State; oldCallback(new("late")); Assert.That(session.State, Is.SameAs(stopped));
@@ -53,12 +56,12 @@ namespace RiseOn.Auth.Tests {
             }
         }
         [TestCase(false)] [TestCase(true)] public void SameGenerationRetryKeepsLocalOnlyOutcome(bool changed) {
-            var session = Create(out var platform); Task<AuthResult<AuthState>> retry = null;
+            var session = Create(out var platform); Task<Result<AuthState, AuthCode>> retry = null;
             using var subscription = session.Observe(state => { if (state.Status == AuthStatus.LocalOnly) retry = session.Connect(true); });
-            var call = session.Connect(false); var error = new AuthError(AuthCode.Canceled, "Connect", AuthPlatform.Android, "canceled");
-            if (changed) platform.Emit(new(error: error)); else platform.Complete(new(error: error));
-            Assert.That(call.IsCompleted, Is.True); Assert.That(call.Result.Succeeded, Is.True);
-            Assert.That(call.Result.Value.Status, Is.EqualTo(AuthStatus.LocalOnly)); Assert.That(call.Result.Value.Error, Is.SameAs(error));
+            var call = session.Connect(false); var error = new ResultError("Connect", "canceled");
+            if (changed) platform.Emit(new(AuthCode.Canceled, error)); else platform.Complete(new(AuthCode.Canceled, error));
+            Assert.That(call.IsCompleted, Is.True); Assert.That(call.Result.IsSuccess, Is.True);
+            Assert.That(call.Result.Value.Status, Is.EqualTo(AuthStatus.LocalOnly)); Assert.That(call.Result.Value.Error, Is.SameAs(error)); Assert.That(call.Result.Value.Code, Is.EqualTo(AuthCode.Canceled));
             Assert.That(session.State.Status, Is.EqualTo(AuthStatus.Connecting)); Assert.That(platform.connects, Is.EqualTo(2));
             Assert.That(retry.IsCompleted, Is.False); Assert.That(platform.manual, Is.True);
             Assert.That(call.Result.Value.Generation, Is.EqualTo(session.State.Generation));
@@ -66,7 +69,7 @@ namespace RiseOn.Auth.Tests {
         [TestCase(false)] [TestCase(true)] public void OrdinaryConnectStillReturnsCurrentPlayer(bool changed) {
             var session = Create(out var platform); var call = session.Connect(false);
             if (changed) platform.Emit(new("a")); else platform.Complete(new("a"));
-            Assert.That(call.IsCompleted, Is.True); Assert.That(call.Result.Succeeded, Is.True);
+            Assert.That(call.IsCompleted, Is.True); Assert.That(call.Result.IsSuccess, Is.True);
             Assert.That(call.Result.Value, Is.SameAs(session.State)); Assert.That(call.Result.Value.Self.Id, Is.EqualTo("a"));
             Assert.That(platform.connects, Is.EqualTo(1));
         }
@@ -75,7 +78,7 @@ namespace RiseOn.Auth.Tests {
             using var subscription = session.Observe(state => { if (state.Self?.Id == "a" && notifications++ == 0) platform.Emit(new("a", "updated")); });
             var call = session.Connect(false);
             if (changed) platform.Emit(new("a", "original")); else platform.Complete(new("a", "original"));
-            Assert.That(call.IsCompleted, Is.True); Assert.That(call.Result.Succeeded, Is.True);
+            Assert.That(call.IsCompleted, Is.True); Assert.That(call.Result.IsSuccess, Is.True);
             Assert.That(call.Result.Value.Generation, Is.EqualTo(session.State.Generation));
             Assert.That(call.Result.Value.Self.Id, Is.EqualTo(session.State.Self.Id));
             Assert.That(session.State.Self.DisplayName, Is.EqualTo("updated"));
@@ -84,7 +87,7 @@ namespace RiseOn.Auth.Tests {
             var session = Create(out var platform);
             using var subscription = session.Observe(state => { if (state.Status == AuthStatus.Connecting) session.Dispose(); });
             var call = session.Connect(false);
-            Assert.That(call.IsCompleted, Is.True); Assert.That(call.Result.Error.Code, Is.EqualTo(AuthCode.StaleSession));
+            Assert.That(call.IsCompleted, Is.True); Assert.That(call.Result.Code, Is.EqualTo(AuthCode.StaleSession));
             Assert.That(platform.connects, Is.Zero); Assert.That(platform.listeners, Is.Zero);
         }
         private sealed class FakePlatform : IAuthPlatform {
@@ -100,8 +103,8 @@ namespace RiseOn.Auth.Tests {
             internal void Complete(NativeState value) { state = value; pending(value); }
             internal void Emit(NativeState value) { state = value; changed?.Invoke(value); }
             public NativeState Read() { return state; }
-            public Task<NativeState> Refresh() { return Task.FromResult(state); }
-            public Task<AuthResult<AuthPhoto>> LoadPhoto(AuthPlayer player) { throw new InvalidOperationException("Photo SDK calls are outside these regressions."); }
+            public UniTask<NativeState> Refresh() { return UniTask.FromResult(state); }
+            public UniTask<Result<AuthPhoto, AuthCode>> LoadPhoto(AuthPlayer player) { throw new InvalidOperationException("Photo SDK calls are outside these regressions."); }
             public void Dispose() { disposed = true; }
         }
     }

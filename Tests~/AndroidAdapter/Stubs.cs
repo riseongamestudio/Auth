@@ -1,14 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using RiseOn.Auth;
+using RiseOn.Core;
 
 namespace RiseOn.Auth {
     internal static class AuthSdk {
         private static long generation;
         internal static long NextGeneration(long floor = 0) { generation = Math.Max(generation, floor) + 1; return generation; }
-        internal static Task<AuthResult<AuthPhoto>> LoadPhotoAsync(AuthPlayer player, CancellationToken token) { throw new NotSupportedException(); }
+        internal static UniTask<Result<AuthPhoto, AuthCode>> LoadPhotoAsync(AuthPlayer player, CancellationToken token) { throw new NotSupportedException(); }
     }
 }
 namespace GooglePlayGames {
@@ -69,5 +70,13 @@ namespace UnityEngine {
         }
         public static class UnityWebRequestTexture { public static UnityWebRequest GetTexture(string url) { return new(); } }
         public static class DownloadHandlerTexture { public static Texture2D GetContent(UnityWebRequest request) { return new(); } }
+    }
+}
+namespace RiseOn.Core {
+    // The real one needs Application.focusChanged.
+    internal static class PlannedLeave {
+        internal static void Next() { }
+        internal static System.IDisposable Begin() => new System.IO.MemoryStream();
+        internal static System.Threading.Tasks.Task<T> During<T>(System.Threading.Tasks.Task<T> screen) => screen;
     }
 }

@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Threading;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using RiseOn.Core;
 
 namespace RiseOn.Auth {
@@ -15,20 +15,20 @@ namespace RiseOn.Auth {
             _ => null
         };
 
-        internal static async Task<AuthResult<AuthAccountHelpPresentation>> OpenAsync(AuthPlatform platform, CancellationToken token,
-            Func<AuthPlatform, string, Task<AuthResult<AuthAccountHelpPresentation>>> launch) {
-            if (token.IsCancellationRequested) return Failure(platform, AuthCode.Canceled, "The waiter was canceled before opening account help.");
+        internal static async UniTask<Result<AuthAccountHelpPresentation, AuthCode>> OpenAsync(AuthPlatform platform, CancellationToken token,
+            Func<AuthPlatform, string, UniTask<Result<AuthAccountHelpPresentation, AuthCode>>> launch) {
+            token.ThrowIfCancellationRequested();
             var url = Url(platform);
-            if (url == null) return Failure(platform, AuthCode.Unsupported, "Account help is supported on Android and iOS Players.");
+            if (url == null) return Failure(AuthCode.Unsupported, "Account help is supported on Android and iOS Players.");
             PlannedLeave.Next();
             try {
-                return await AuthThread.Wait(launch(platform, url), token, platform, Operation);
-            } catch (Exception error) {
-                return Failure(platform, AuthCode.Unavailable, "Could not open account help: " + error.Message);
+                return await AuthThread.Wait(launch(platform, url).AsTask(), token);
+            } catch (Exception error) when (error is not OperationCanceledException) {
+                return Failure(AuthCode.Unavailable, "Could not open account help: " + error.Message, error);
             }
         }
 
-        internal static AuthResult<AuthAccountHelpPresentation> Failure(AuthPlatform platform, AuthCode code, string message) =>
-            AuthResult<AuthAccountHelpPresentation>.Failure(new AuthError(code, Operation, platform, message));
+        internal static Result<AuthAccountHelpPresentation, AuthCode> Failure(AuthCode code, string message, Exception exception = null) =>
+            Result<AuthAccountHelpPresentation, AuthCode>.Failure(code, new ResultError(Operation, message, exception: exception));
     }
 }

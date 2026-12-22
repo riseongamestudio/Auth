@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using RiseOn.Bootstrap;
+using RiseOn.Core;
 using UnityEngine;
 using UnityEngine.UIElements;
 using UnityEngine.TestTools;
@@ -14,15 +15,17 @@ namespace RiseOn.Auth.Tests {
     internal sealed class AuthLifecycleTests {
         private Func<IAuthPlatform> factory;
         private Action started;
+        private Action<AuthState> subscription;
         [SetUp] public void Setup() { AuthThread.Capture(); AuthSdk.Shutdown(); factory = AuthSdk.editorPlatform; started = AuthSdk.editorStarted; AuthSdk.editorStarted = null; }
-        [TearDown] public void Cleanup() { AuthSdk.Shutdown(); AuthSdk.editorPlatform = factory; AuthSdk.editorStarted = started; }
+        [TearDown] public void Cleanup() { AuthSdk.StateChanged -= subscription; AuthSdk.Shutdown(); AuthSdk.editorPlatform = factory; AuthSdk.editorStarted = started; }
         [UnityTest] public IEnumerator BootDegradesThenExplicitRetrySignsInAndRestartInvalidatesOldPlayer() {
             var fake = new Fake(); AuthSdk.editorPlatform = () => fake;
-            var seen = new List<AuthStatus>(); using var subscription = AuthSdk.ObserveState(value => seen.Add(value.Status));
+            var seen = new List<AuthStatus>();
+            subscription = value => seen.Add(value.Status); AuthSdk.StateChanged += subscription; subscription(AuthSdk.State);
             var boot = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask(); fake.Complete(false);
             while (!boot.IsCompleted) yield return null;
             Assert.That(boot.Result.Outcome, Is.EqualTo(BootOutcome.Degraded)); Assert.That(boot.Result.AllowsDependents, Is.True);
-            var retry = AuthSdk.ConnectAsync(); fake.Complete(true); while (!retry.IsCompleted) yield return null;
+            var retry = AuthSdk.ConnectAsync().AsTask(); fake.Complete(true); while (!retry.IsCompleted) yield return null;
             var old = AuthSdk.State.Self;
             Assert.That(seen, Is.EqualTo(new[] { AuthStatus.NotStarted, AuthStatus.Connecting, AuthStatus.LocalOnly, AuthStatus.Connecting, AuthStatus.SignedIn }));
             AuthSdk.Shutdown(); var fresh = new Fake(); AuthSdk.editorPlatform = () => fresh;
@@ -31,13 +34,16 @@ namespace RiseOn.Auth.Tests {
             Assert.That(AuthSdk.State.Generation, Is.GreaterThan(old.Generation)); Assert.That(AuthSdk.State.Status, Is.EqualTo(AuthStatus.SignedIn));
             Assert.That(seen.Count, Is.EqualTo(8), "The caller-owned subscription survives session restart.");
             Assert.That(seen[5], Is.EqualTo(AuthStatus.NotStarted)); Assert.That(seen[6], Is.EqualTo(AuthStatus.Connecting)); Assert.That(seen[7], Is.EqualTo(AuthStatus.SignedIn));
-            var photo = old.LoadPhotoAsync(); while (!photo.IsCompleted) yield return null;
-            Assert.That(photo.Result.Error.Code, Is.EqualTo(AuthCode.StaleSession));
+            var photo = old.LoadPhotoAsync().AsTask(); while (!photo.IsCompleted) yield return null;
+            Assert.That(photo.Result.Code, Is.EqualTo(AuthCode.StaleSession));
         }
-        [UnityTest] public IEnumerator ManualConnectBeforeBootReturnsNotStartedWithoutCreatingNativeAdapter() {
+        [UnityTest] public IEnumerator ManualConnectBeforeBootWaitsForBootWithoutCreatingNativeAdapter() {
             var created = false; AuthSdk.editorPlatform = () => { created = true; return new Fake(); };
-            var connect = AuthSdk.ConnectAsync(); while (!connect.IsCompleted) yield return null;
-            Assert.That(connect.Result.Error.Code, Is.EqualTo(AuthCode.NotStarted)); Assert.That(created, Is.False);
+            using var cancellation = new CancellationTokenSource();
+            var connect = AuthSdk.ConnectAsync(cancellation.Token).AsTask(); yield return null;
+            Assert.That(connect.IsCompleted, Is.False); Assert.That(created, Is.False);
+            cancellation.Cancel(); while (!connect.IsCompleted) yield return null;
+            Assert.That(connect.IsCanceled, Is.True); Assert.That(created, Is.False);
         }
         [UnityTest] public IEnumerator CanceledBootBeforeStartupDoesNotReportUnsupported() {
             var created = false; AuthSdk.editorPlatform = () => { created = true; return new Fake(); };
@@ -84,8 +90,8 @@ namespace RiseOn.Auth.Tests {
             for (var attempt = 0; attempt < 2; attempt++) {
                 var boot = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask(); while (!boot.IsCompleted) yield return null;
                 Assert.That(boot.Result.Outcome, Is.EqualTo(BootOutcome.NotApplicable));
-                var retry = AuthSdk.ConnectAsync(); while (!retry.IsCompleted) yield return null;
-                Assert.That(retry.Result.Error.Code, Is.EqualTo(AuthCode.Unsupported));
+                var retry = AuthSdk.ConnectAsync().AsTask(); while (!retry.IsCompleted) yield return null;
+                Assert.That(retry.Result.Code, Is.EqualTo(AuthCode.Unsupported));
                 Assert.That(AuthSdk.State.Platform, Is.EqualTo(AuthPlatform.Unsupported));
             }
             Assert.That(created, Is.EqualTo(1), "Retry must reuse the unsupported adapter without creating a native adapter.");
@@ -127,10 +133,10 @@ namespace RiseOn.Auth.Tests {
             public AuthPlatform Platform => AuthPlatform.Android;
             public event Action<NativeState> Changed { add {} remove {} }
             public void Connect(bool manual, Action<NativeState> callback) { ++connects; pending = callback; }
-            internal void Complete(bool signedIn) { native = signedIn ? new("test-self") : new(error: new(AuthCode.Canceled,"Connect",Platform,"test cancellation")); pending(native); }
+            internal void Complete(bool signedIn) { native = signedIn ? new("test-self") : new(AuthCode.Canceled, new("Connect", "test cancellation")); pending(native); }
             public NativeState Read() { return native; }
-            public Task<NativeState> Refresh() { return Task.FromResult(native); }
-            public Task<AuthResult<AuthPhoto>> LoadPhoto(AuthPlayer player) { return Task.FromResult(AuthResult<AuthPhoto>.Success(null)); }
+            public UniTask<NativeState> Refresh() { return UniTask.FromResult(native); }
+            public UniTask<Result<AuthPhoto, AuthCode>> LoadPhoto(AuthPlayer player) { return UniTask.FromResult(Result<AuthPhoto, AuthCode>.Success(null, AuthCode.Success)); }
             public void Dispose() {}
         }
     }

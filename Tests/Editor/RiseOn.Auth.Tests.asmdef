@@ -2,6 +2,8 @@
   "name": "RiseOn.Auth.Tests",
   "rootNamespace": "RiseOn.Auth.Tests",
   "references": [
+    "UniTask",
+    "RiseOn.Core",
     "RiseOn.Auth",
     "RiseOn.Auth.Editor",
     "RiseOn.Bootstrap",

@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 - **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
+- **Breaking:** `AuthResult<T>` and `AuthError` -> `RiseOn.Core.Result<T, AuthCode>` and `ResultError` (`Succeeded` -> `IsSuccess`, `Error.Code` -> `Code`, `Error.Platform` removed); `AuthCode.None` -> `AuthCode.Success`; `AuthState.Error` is a `ResultError` next to `AuthState.Code`.
+- **Breaking:** awaitable calls return `UniTask`, and canceling the token throws `OperationCanceledException` instead of returning `Canceled`.
+- **Breaking:** `AuthSdk.ObserveState(callback)` -> the `AuthSdk.StateChanged` event; read `AuthSdk.State` after subscribing.
+- `AuthSdk.IsReady` is new, and calls made before Boot wait for it instead of returning `NotStarted`.
 - Sign-in, account reads and photos no longer wait forever when the platform gives no answer. The automatic sign-in ends after 10 seconds and a manual one after 60, both with `AuthCode.Unavailable`; an answer that comes later still signs the player in.
 - A manual sign-in requested while the automatic one runs shows the sign-in sheet if the automatic one fails.
 - No App Open ad follows the sign-in sheet or the account help page.

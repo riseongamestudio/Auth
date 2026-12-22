@@ -42,26 +42,26 @@ internal static class Program {
             Require(duplicate.Value.Self.Id is "native-player-B" && session.State.Version == version && AndroidJavaClass.connects == count, "Already signed in revalidates without another prompt.");
             var signedInGeneration = session.State.Generation;
             var validated = await session.ValidateAsync(signedInGeneration);
-            Require(validated.Succeeded && validated.Value.Self.Id is "native-player-B" && AndroidJavaClass.connects == count, "Signed-in validation checks native identity without another connect.");
+            Require(validated.IsSuccess && validated.Value.Self.Id is "native-player-B" && AndroidJavaClass.connects == count, "Signed-in validation checks native identity without another connect.");
             AndroidJavaClass.nativeId = null;
             var invalidated = await session.ValidateAsync(signedInGeneration);
-            Require(!invalidated.Succeeded && invalidated.Error.Code is AuthCode.StaleSession && session.State.Self == null && AndroidJavaClass.connects == count, "Validation rejects a cached signed-in identity after native sign-out without prompting.");
+            Require(!invalidated.IsSuccess && invalidated.Code is AuthCode.StaleSession && session.State.Self == null && AndroidJavaClass.connects == count, "Validation rejects a cached signed-in identity after native sign-out without prompting.");
             AndroidJavaClass.nativeId = "native-player-B";
             var oldSession = await session.ValidateAsync(signedInGeneration);
-            Require(!oldSession.Succeeded && oldSession.Error.Code is AuthCode.StaleSession && session.State.Generation > signedInGeneration, "Restored native identity cannot revive an old session generation.");
-            Require((await session.ValidateAsync(session.State.Generation)).Succeeded && AndroidJavaClass.connects == count, "Current restored generation validates with no interactive sign-in.");
+            Require(!oldSession.IsSuccess && oldSession.Code is AuthCode.StaleSession && session.State.Generation > signedInGeneration, "Restored native identity cannot revive an old session generation.");
+            Require((await session.ValidateAsync(session.State.Generation)).IsSuccess && AndroidJavaClass.connects == count, "Current restored generation validates with no interactive sign-in.");
             var photo = await session.LoadPhoto(session.State.Self);
-            Require(photo.Succeeded && photo.Value == null && AndroidJavaClass.photoId is "native-player-B", "Photo uses B's native ID and nullable image, never vendor A.");
+            Require(photo.IsSuccess && photo.Value == null && AndroidJavaClass.photoId is "native-player-B", "Photo uses B's native ID and nullable image, never vendor A.");
             AndroidJavaClass.nativeId = null; await session.RefreshAsync();
             AndroidJavaClass.defer = true; AndroidJavaClass.nativeId = "old-player-C";
             var pending = session.Connect(true); var shared = session.Connect(true);
             Require(ReferenceEquals(pending, shared) && !pending.IsCompleted && AndroidJavaClass.pending.Count is 1, "Deferred native callback keeps one shared attempt.");
             session.Dispose(); AndroidJavaClass.pending[0]();
-            Require((await pending).Error.Code is AuthCode.StaleSession && session.State.Self == null, "Shutdown ignores the delayed identity and completes the waiter as stale.");
+            Require((await pending).Code is AuthCode.StaleSession && session.State.Self == null, "Shutdown ignores the delayed identity and completes the waiter as stale.");
             AndroidJavaClass.defer = false; AndroidJavaClass.nativeId = null; AndroidJavaClass.domain = "com.google.android.gms.common.api.ApiException"; AndroidJavaClass.code = "10";
             using var failed = new AuthSession(new AndroidAuth());
             var configuration = await failed.Connect(true);
-            Require(!configuration.Succeeded && configuration.Error.Code is AuthCode.Configuration && configuration.Error.VendorCode is "10" && PlayGamesPlatform.calls is 0, "Configuration preserves native code; no cached vendor API was used.");
+            Require(!configuration.IsSuccess && configuration.Code is AuthCode.Configuration && configuration.Error.VendorCode is "10" && PlayGamesPlatform.calls is 0, "Configuration preserves native code; no cached vendor API was used.");
         }
         static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); Console.WriteLine("PASS " + message); }
     }

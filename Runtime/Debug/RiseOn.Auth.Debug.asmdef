@@ -2,6 +2,8 @@
   "name": "RiseOn.Auth.Debug",
   "rootNamespace": "RiseOn.Auth.Debug",
   "references": [
+    "UniTask",
+    "RiseOn.Core",
     "RiseOn.Auth",
     "RiseOn.Debug.Tools"
   ],

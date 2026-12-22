@@ -3,7 +3,10 @@
 Run these checks outside Unity. AndroidAdapter compiles the package's AndroidAuth/AuthSession against modeled JNI/Unity/vendor interfaces: vendor cache retains A while native authentication can disappear or switch to B. AndroidBridge compiles AuthBridge.java against modeled Task/PlayGames interfaces. These checks do not certify device accounts or native service availability.
 
 ```powershell
-dotnet run --project Tests~/AndroidAdapter/AndroidAdapterChecks.csproj -c Release
+# AndroidAdapter and AccountHelp: set these first. Core is read from ../Core, or pass -p:RiseOnCore=<Core package folder>.
+$uniTask = '<project>/Library/ScriptAssemblies/UniTask.dll'
+$unityCore = '<Editor>/Data/Managed/UnityEngine/UnityEngine.CoreModule.dll'
+dotnet run --project Tests~/AndroidAdapter/AndroidAdapterChecks.csproj -c Release -p:UniTaskDll=$uniTask -p:UnityCoreDll=$unityCore
 python -I Tests~/AndroidBridge/run.py '<Unity AndroidPlayer/OpenJDK>' '<private output directory>'
 ```
 
@@ -19,9 +22,9 @@ Profile-policy checks cover absent/false/true metadata, invalid and duplicate re
 Account-management coordinator checks run without Unity in each conditional adapter profile:
 
 ```powershell
-dotnet run --project Tests~/AccountHelp/AccountHelpChecks.csproj -c Release
-dotnet run --project Tests~/AccountHelp/AccountHelpChecks.csproj -c Release -p:TestPlatform=UNITY_ANDROID
-dotnet run --project Tests~/AccountHelp/AccountHelpChecks.csproj -c Release -p:TestPlatform=UNITY_IOS
+dotnet run --project Tests~/AccountHelp/AccountHelpChecks.csproj -c Release -p:UniTaskDll=$uniTask -p:UnityCoreDll=$unityCore
+dotnet run --project Tests~/AccountHelp/AccountHelpChecks.csproj -c Release -p:TestPlatform=UNITY_ANDROID -p:UniTaskDll=$uniTask -p:UnityCoreDll=$unityCore
+dotnet run --project Tests~/AccountHelp/AccountHelpChecks.csproj -c Release -p:TestPlatform=UNITY_IOS -p:UniTaskDll=$uniTask -p:UnityCoreDll=$unityCore
 python -I Tests~/AccountHelpBridge/run.py '<Unity AndroidPlayer/OpenJDK>' '<private output directory>'
 ```
 

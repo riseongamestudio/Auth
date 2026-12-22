@@ -98,15 +98,15 @@ The settings page shows **Not set up** as information with the setup button; par
 
 ## Overview
 
-Games read `AuthResult<T>.Succeeded`, `Value`, and `Error`. Native errors expose `Code`, `Operation`, `Platform`, `Message`, `VendorDomain`, and `VendorCode`. Developers upgrading from 1.0.0 follow the public-result and asset-path migration in the changelog.
+Every call returns a `RiseOn.Core.Result<T, AuthCode>`: check `IsSuccess`, then read `Value`, or `Code` and `Error` (`Operation`, `Message`, `VendorDomain`, `VendorCode`, `Exception`) on failure. Reading `Value` of a failed result throws. Awaitable calls return `UniTask`; canceling the token throws `OperationCanceledException`, while a player closing a platform dialog returns `AuthCode.Canceled`.
 
 Editor simulation shares one UI Toolkit dock across Auth, Friend, and Leaderboard. Only the selected tab accepts control input. **Bring controls forward** raises the dock to order 32767; each pack's Overlay order applies when its tab is selected again. The dock scrolls in narrow windows. **Hide simulation controls** in Auth/Friend and **Close simulated native UI** in Leaderboard close that pack's controls.
 
-Startup runs through `AuthSdk.Boot` before dependent steps. Calling `ConnectAsync` before Boot returns NotStarted. Desktop/WebGL builds pass the platform validator and return Unsupported; Boot returns NotApplicable with a reason, and each pack reports the unsupported platform once during initialization.
+Startup runs through `AuthSdk.Boot` before dependent steps. A `ConnectAsync` or `ValidateSessionAsync` call made earlier waits for Boot and then runs; if Boot fails or the platform is unsupported it returns that code. Desktop/WebGL builds pass the platform validator and return Unsupported; Boot returns NotApplicable with a reason, and each pack reports the unsupported platform once during initialization.
 
 Auth consumes native Play Games automatic sign-in results or authenticates Game Center. Android uses GamesSignInClient directly: Boot calls isAuthenticated; a manual retry calls signIn and rereads native authentication/current player. Auth does not restore SignedIn or self photos from the Unity PGS user's cache. Service adapters still guard their operations and must not treat cached vendor C# state as current identity. Sign-in UI belongs to the platform. LocalOnly keeps local play available; incomplete configuration and linkage errors remain Failed.
 
-`AuthSdk.State` is a read-only snapshot. `ObserveState` immediately delivers the current snapshot and each subsequent version once on Unity's main thread. A session shutdown publishes a fresh NotStarted snapshot and keeps live subscriptions ready for a later Boot, including Editor simulation reset. Dispose subscriptions with their owner; an explicitly disposed subscription is never reattached. Getters never initialize the SDK.
+`AuthSdk.State` is a read-only snapshot that can be read at any time, and `AuthSdk.IsReady` is true once the platform has answered. The static `AuthSdk.StateChanged` event raises each later version on Unity's main thread. Nothing is replayed, so read `State` after subscribing. A session shutdown raises a fresh NotStarted snapshot and keeps subscribers for a later Boot, including Editor simulation reset. Unsubscribe with the owner of the handler. Getters never initialize the SDK.
 
 A game settings button can call `ConnectAsync`. Concurrent callers share one attempt; canceling a waiter cancels only that wait. If the platform does not answer, the automatic attempt ends after 10 seconds and a manual one after 60 seconds with `AuthCode.Unavailable`, and the game continues without sign-in. An answer that arrives later still signs the player in and updates `State`. Players manage sign-in and account changes in the platform.
 
@@ -119,16 +119,24 @@ A game settings button can call `ConnectAsync`. Concurrent callers share one att
 
 ```csharp
 using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using RiseOn.Auth;
+using UnityEngine;
 
 public class AuthManager : IDisposable {
-    private readonly IDisposable subscription;
     public AuthManager() {
-        subscription = AuthSdk.ObserveState(state => {
-            // Update service availability; local play remains available.
-        });
+        AuthSdk.StateChanged += OnStateChanged;
+        OnStateChanged(AuthSdk.State);
     }
-    public void Dispose() { subscription.Dispose(); }
+    public async UniTask SignInAsync(CancellationToken token) {
+        var result = await AuthSdk.ConnectAsync(token);
+        if (!result.IsSuccess) Debug.Log($"{result.Code}: {result.Error.Message}");
+    }
+    public void Dispose() { AuthSdk.StateChanged -= OnStateChanged; }
+    private void OnStateChanged(AuthState state) {
+        // Update service availability; local play remains available.
+    }
 }
 ```
 
@@ -142,15 +150,30 @@ Debug's **Show session status** displays status/native errors; **Connect** reque
 
 Editor validators in Achievement.Cloud and Leaderboard read `AuthBuild.AllowsNotSetUp` and `AuthBuild.IsGooglePlayGamesNotSetUp` from `RiseOn.Auth.Editor`, keeping one shared decision.
 
+## Errors
+
+| Code | Meaning | What to do |
+|---|---|---|
+| Success | The call worked | Read `Value` |
+| Canceled | The player closed the sign-in dialog | Keep playing locally; offer the button again |
+| AuthenticationFailed | The platform refused sign-in | Let the player sign in through the platform, then retry |
+| Unavailable | No answer, no browser or a platform failure | Retry later |
+| Unsupported | Not an Android or iOS Player or simulation | Hide the service UI |
+| Configuration | Vendor setup is missing or wrong | Fix the Issues in Project Settings > RiseOn > Auth |
+| InvalidPlayer | The player cannot be resolved | Use a player from the current session |
+| StaleSession | The account or session changed | Read `State` and load again |
+| NotStarted | Auth Boot did not start | Add Auth to the boot plan and check `BootstrapSdk.Report` |
+| PhotoFailed | The photo could not be loaded | Show a placeholder |
+
 ## Account management help
 
-Call `await AuthSdk.OpenAccountHelpAsync(token)` from an explicit game settings action. It works before Auth Boot or sign-in and returns `AuthResult<AuthAccountHelpPresentation>`. Android opens Google's official per-game Play Games account instructions using a browser-owned Custom Tab; iOS presents Apple's official Game Center instructions using `SFSafariViewController`. A supported system-browser fallback returns `SystemBrowser`; an accepted overlay returns `Overlay`. The page and account selection remain under platform control.
+Call `await AuthSdk.OpenAccountHelpAsync(token)` from an explicit game settings action. It works before Auth Boot or sign-in and returns `Result<AuthAccountHelpPresentation, AuthCode>`. Android opens Google's official per-game Play Games account instructions using a browser-owned Custom Tab; iOS presents Apple's official Game Center instructions using `SFSafariViewController`. A supported system-browser fallback returns `SystemBrowser`; an accepted overlay returns `Overlay`. The page and account selection remain under platform control.
 
-Completion acknowledges overlay dispatch or a successful native system-browser open, without waiting for dismissal or proving an account change. Cancellation before dispatch opens nothing; cancellation afterwards ends only that caller's wait. An existing iOS presentation reports Unavailable. Editor and unsupported platforms return Unsupported. The Android library includes its browser queries and the iOS postprocessor weak-links SafariServices; preserve their native files and importer metadata on upgrade.
+Completion acknowledges overlay dispatch or a successful native system-browser open, without waiting for dismissal or proving an account change. Cancellation before dispatch opens nothing; cancellation afterwards ends only that caller's wait. Both throw `OperationCanceledException`. An existing iOS presentation reports Unavailable. Editor and unsupported platforms return Unsupported. The Android library includes its browser queries and the iOS postprocessor weak-links SafariServices; preserve their native files and importer metadata on upgrade.
 
 The iOS system-browser fallback reports `SystemBrowser` only after UIKit confirms the URL opened. A rejected open or missing native plugin returns Unavailable. Browser acceptance does not prove that the page loaded. An inactive iOS app returns Unavailable without presenting over a background game.
 
-Show the returned error as feedback if dispatch fails. On return, continue observing `AuthSdk.State` and validate the actual native session before dependent service operations. A Play Games gamer name is not a Google account email. This API does not choose a principal, sign out, transfer cloud ownership or migrate progress.
+Show the returned error as feedback if dispatch fails. On return, keep following `AuthSdk.StateChanged` and validate the actual native session before dependent service operations. A Play Games gamer name is not a Google account email. This API does not choose a principal, sign out, transfer cloud ownership or migrate progress.
 
 ## AI setup and feedback
 

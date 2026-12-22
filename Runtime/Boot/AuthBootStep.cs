@@ -2,6 +2,7 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using RiseOn.Bootstrap;
+using RiseOn.Core;
 using UnityEngine;
 
 namespace RiseOn.Auth {
@@ -14,15 +15,13 @@ namespace RiseOn.Auth {
             try {
                 context?.Begin(AuthStage.Connect); context?.Indeterminate();
                 var result = await AuthSdk.Connect(false, token);
-                if (result.Error?.Code is AuthCode.Unsupported) return BootResult.NotApplicable("Auth supports Android and iOS only", postcondition: true);
-                if (!result.Succeeded) {
-                    if (result.Error.Code is AuthCode.Canceled) return BootResult.Canceled("Auth waiter canceled");
-                    return Failure(result.Error);
-                }
+                if (result.Code is AuthCode.Unsupported) return BootResult.NotApplicable("Auth supports Android and iOS only", postcondition: true);
+                if (!result.IsSuccess) return Failure(result.Code, result.Error);
                 return result.Value.Status is AuthStatus.SignedIn ? BootResult.Succeeded("Auth") : BootResult.Degraded(result.Value.Error?.ToString() ?? "Auth LocalOnly", postcondition: true);
-            } catch (Exception error) { return Failure(new(AuthCode.Configuration, "Boot", AuthSdk.State.Platform, error.Message, error.GetType().FullName)); }
+            } catch (OperationCanceledException) when (token.IsCancellationRequested) { return BootResult.Canceled("Auth waiter canceled");
+            } catch (Exception error) { return Failure(AuthCode.Configuration, new("Boot", string.IsNullOrWhiteSpace(error.Message) ? "Auth could not start." : error.Message, exception: error)); }
 
-            static BootResult Failure(AuthError error) { return BootResult.Failed(new BootFailure("RiseOn.Auth", error.Code.ToString(), error.Operation, "Authentication setup failed", error.Message + " " + error, new[] { BootAction.Retry })); }
+            static BootResult Failure(AuthCode code, ResultError error) { return BootResult.Failed(new BootFailure("RiseOn.Auth", code.ToString(), error.Operation, "Authentication setup failed", code + ": " + error, new[] { BootAction.Retry })); }
         }
         public override UniTask<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
             if (action is not BootAction.Retry) throw new InvalidOperationException("Auth only supports Retry.");

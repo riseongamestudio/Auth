@@ -1,5 +1,6 @@
 ﻿using System;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using RiseOn.Core;
 
 namespace RiseOn.Auth {
     internal interface IAuthPlatform : IDisposable {
@@ -7,7 +8,7 @@ namespace RiseOn.Auth {
         event Action<NativeState> Changed;
         void Connect(bool manual, Action<NativeState> completed);
         NativeState Read();
-        Task<NativeState> Refresh();
-        Task<AuthResult<AuthPhoto>> LoadPhoto(AuthPlayer player);
+        UniTask<NativeState> Refresh();
+        UniTask<Result<AuthPhoto, AuthCode>> LoadPhoto(AuthPlayer player);
     }
 }

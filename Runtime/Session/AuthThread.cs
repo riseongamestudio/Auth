@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 
 namespace RiseOn.Auth {
     internal static class AuthThread {
@@ -16,21 +17,12 @@ namespace RiseOn.Auth {
             var target = context ?? throw new InvalidOperationException("Auth main thread has not been captured.");
             target.Post(_ => action(), null);
         }
-        internal static T Call<T>(Func<T> action) {
-            if (IsMain) return action();
-            if (context == null) throw new InvalidOperationException("Run Auth from Unity after its main thread context has been captured.");
-            if (IsMain) return action();
-            T result = default; Exception failure = null;
-            context.Send(_ => { try { result = action(); } catch (Exception error) { failure = error; } }, null);
-            if (failure != null) throw failure;
-            return result;
-        }
-        internal static Task<T> Run<T>(Func<Task<T>> action) { return Call(action); }
-        internal static async Task<AuthResult<T>> Wait<T>(Task<AuthResult<T>> task, CancellationToken token, AuthPlatform platform, string operation) {
+        // Canceling the token ends only this wait; the shared native work goes on.
+        internal static async UniTask<T> Wait<T>(Task<T> task, CancellationToken token) {
             if (!token.CanBeCanceled) return await task;
             var canceled = new TaskCompletionSource<bool>();
             using (token.Register(() => Post(() => canceled.TrySetResult(true)))) {
-                if (await Task.WhenAny(task, canceled.Task) != task) return AuthResult<T>.Failure(new(AuthCode.Canceled, operation, platform, "Only this waiter was canceled."));
+                if (await Task.WhenAny(task, canceled.Task) != task) throw new OperationCanceledException(token);
                 return await task;
             }
         }

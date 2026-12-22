@@ -1,13 +1,16 @@
 ﻿using System;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using RiseOn.Core;
 
 namespace RiseOn.Auth {
     internal sealed class NativeState {
         internal readonly string id, name;
-        internal readonly AuthError error;
-        internal readonly Func<Task<AuthResult<AuthPhoto>>> photo;
-        internal NativeState(string id = null, string name = null, AuthError error = null, Func<Task<AuthResult<AuthPhoto>>> photo = null) {
-            this.id = id; this.name = name; this.error = error; this.photo = photo;
+        internal readonly AuthCode code;
+        internal readonly ResultError error;
+        internal readonly Func<UniTask<Result<AuthPhoto, AuthCode>>> photo;
+        internal NativeState(string id = null, string name = null, Func<UniTask<Result<AuthPhoto, AuthCode>>> photo = null) {
+            this.id = id; this.name = name; this.photo = photo;
         }
+        internal NativeState(AuthCode code, ResultError error) { this.code = code; this.error = error; }
     }
 }

@@ -26,3 +26,11 @@ namespace UnityEngine.Scripting {
 namespace AOT {
     public sealed class MonoPInvokeCallbackAttribute : Attribute { public MonoPInvokeCallbackAttribute(Type type) { } }
 }
+namespace RiseOn.Core {
+    // The real one needs Application.focusChanged.
+    internal static class PlannedLeave {
+        internal static void Next() { }
+        internal static System.IDisposable Begin() => new System.IO.MemoryStream();
+        internal static System.Threading.Tasks.Task<T> During<T>(System.Threading.Tasks.Task<T> screen) => screen;
+    }
+}
