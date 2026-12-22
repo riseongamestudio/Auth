@@ -2,6 +2,7 @@
   "name": "RiseOn.Auth",
   "rootNamespace": "RiseOn.Auth",
   "references": [
+    "UniTask",
     "RiseOn.Bootstrap",
     "RiseOn.Core",
     "Google.Play.Games"

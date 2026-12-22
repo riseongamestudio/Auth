@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Threading;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using RiseOn.Bootstrap;
 using UnityEngine;
 
@@ -10,7 +10,7 @@ namespace RiseOn.Auth {
         public override string Name => "Auth";
         public override bool CanRetry => true;
         public override void Declare(BootDeclaration declaration) { declaration.Stages<AuthStage>(); }
-        public override async Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
+        public override async UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
             try {
                 context?.Begin(AuthStage.Connect); context?.Indeterminate();
                 var result = await AuthSdk.Connect(false, token);
@@ -24,7 +24,7 @@ namespace RiseOn.Auth {
 
             static BootResult Failure(AuthError error) { return BootResult.Failed(new BootFailure("RiseOn.Auth", error.Code.ToString(), error.Operation, "Authentication setup failed", error.Message + " " + error, new[] { BootAction.Retry })); }
         }
-        public override Task<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
+        public override UniTask<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
             if (action is not BootAction.Retry) throw new InvalidOperationException("Auth only supports Retry.");
             return ExecuteAsync(context, token);
         }
