@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [6.0.0] - 2026-12-23
 
 - **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
 - **Breaking:** `AuthResult<T>` and `AuthError` -> `RiseOn.Core.Result<T, AuthCode>` and `ResultError` (`Succeeded` -> `IsSuccess`, `Error.Code` -> `Code`, `Error.Platform` removed); `AuthCode.None` -> `AuthCode.Success`; `AuthState.Error` is a `ResultError` next to `AuthState.Code`.

@@ -1,6 +1,6 @@
 {
   "name": "com.riseon.auth",
-  "version": "5.0.11",
+  "version": "6.0.0",
   "displayName": "RiseOn Auth",
   "description": "Platform authentication, session state, and managed players for Play Games v2 and Game Center.",
   "unity": "6000.7",
@@ -10,9 +10,9 @@
   },
   "dependencies": {
     "com.cysharp.unitask": "2.5.11",
-    "com.riseon.bootstrap": "6.0.11",
-    "com.riseon.debug": "5.0.8",
-    "com.riseon.core": "8.0.19",
+    "com.riseon.bootstrap": "7.0.0",
+    "com.riseon.debug": "5.2.0",
+    "com.riseon.core": "8.1.0",
     "com.google.play.games": "2.3.0",
     "com.unity.modules.uielements": "1.0.0",
     "com.unity.modules.unitywebrequesttexture": "1.0.0",
@@ -23,7 +23,7 @@
     "type": "git",
     "url": "https://github.com/riseongamestudio/Auth.git"
   },
-  "documentationUrl": "https://github.com/riseongamestudio/Auth/blob/v5.0.11/README.md",
+  "documentationUrl": "https://github.com/riseongamestudio/Auth/blob/v6.0.0/README.md",
   "keywords": [
     "authentication",
     "play-games",
