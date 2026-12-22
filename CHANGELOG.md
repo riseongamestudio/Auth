@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
 - Sign-in, account reads and photos no longer wait forever when the platform gives no answer. The automatic sign-in ends after 10 seconds and a manual one after 60, both with `AuthCode.Unavailable`; an answer that comes later still signs the player in.
 - A manual sign-in requested while the automatic one runs shows the sign-in sheet if the automatic one fails.
 - No App Open ad follows the sign-in sheet or the account help page.
