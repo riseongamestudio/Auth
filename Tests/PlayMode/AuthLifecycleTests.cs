@@ -43,7 +43,7 @@ namespace RiseOn.Auth.Tests {
             var connect = AuthSdk.ConnectAsync(cancellation.Token).AsTask(); yield return null;
             Assert.That(connect.IsCompleted, Is.False); Assert.That(created, Is.False);
             cancellation.Cancel(); while (!connect.IsCompleted) yield return null;
-            Assert.That(connect.IsCanceled, Is.True); Assert.That(created, Is.False);
+            Assert.That(connect.Exception?.GetBaseException(), Is.InstanceOf<System.OperationCanceledException>()); Assert.That(created, Is.False);
         }
         [UnityTest] public IEnumerator CanceledBootBeforeStartupDoesNotReportUnsupported() {
             var created = false; AuthSdk.editorPlatform = () => { created = true; return new Fake(); };
