@@ -20,43 +20,39 @@ Unity developers use `com.riseon.auth` to connect Google Play Games v2 on Androi
 
 ## Requirements
 
-| Dependency | Version | Source | Purpose |
-|---|---|---|---|
-| Unity | 6000.7.0f1 | Unity Hub | Editor, Android, iOS; desktop returns Unsupported |
-| Odin Inspector | Project license | Asset Store; enable `ODIN_INSPECTOR_4_1` | Assembly gates and Editor controls |
-| `com.riseon.bootstrap` | 6.0.11 | RiseOn registry | Boot steps and startup ordering |
-| `com.riseon.debug` | 5.0.8 | RiseOn registry | Developer tools and the current Editor build request |
-| `com.riseon.core` | 8.0.19 | RiseOn registry | Editor controls and CodeRename |
-| `com.google.play.games` | 2.3.0 | OpenUPM | Play Games v2 on Android |
-| `com.unity.modules.uielements` | 1.0.0 | Unity module | Runtime UI |
-| `com.unity.modules.unitywebrequesttexture` | 1.0.0 | Unity module | Photo downloads |
-| `com.unity.modules.imageconversion` | 1.0.0 | Unity module | Managed photo bytes |
-| `com.unity.modules.androidjni` | 1.0.0 | Unity module | Android bridge |
-| `com.apple.unityplugin.gamekit` | 4.1.0 | RiseOn Apple registry, opt-in on macOS for iOS | Authentication and Game Center |
-| `com.apple.unityplugin.core` | 3.3.0 | Transitive dependency of GameKit 4.1.0 | Apple native interop |
+| Dependency | Installation | Purpose |
+|---|---|---|
+| Unity 6000.7.0f1 or newer | Unity Hub | Editor and builds |
+| [Odin Inspector](https://odininspector.com) 4.1 | By hand from the Asset Store, before this package | Editor controls; every RiseOn package requires it |
+| `com.cysharp.unitask` | Automatic, OpenUPM registry | Async API |
+| `com.riseon.bootstrap` | Automatic, RiseOn registry | Boot steps and startup order |
+| `com.riseon.debug` | Automatic, RiseOn registry | Developer tools |
+| `com.riseon.core` | Automatic, RiseOn registry | Editor controls and CodeRename |
+| `com.google.play.games` | Automatic, OpenUPM registry | Google Play Games on Android |
+| `com.unity.modules.uielements` | Automatic, built into Unity | UI Toolkit views |
+| `com.unity.modules.unitywebrequesttexture` | Automatic, built into Unity | Photo downloads |
+| `com.unity.modules.imageconversion` | Automatic, built into Unity | Photo bytes |
+| `com.unity.modules.androidjni` | Automatic, built into Unity | Android bridge |
+| `com.apple.unityplugin.gamekit` | RiseOn registry, only for iOS on macOS | Game Center sign-in |
 
-Android developers set the minimum SDK to API 24 or later. Once the service is registered, run Google setup with the numeric Play Console app ID and configure the game's signing and testers. iOS developers enable Apple.GameKit and automatic entitlements in Apple Build Settings; console and provisioning still require a real build check.
+The `ODIN_INSPECTOR_4_1` scripting symbol must be defined. Desktop players return `Unsupported`.
 
-Windows projects use Auth's default dependencies for Android development and simulation of both platforms. Do not install Apple GameKit/Core in a Windows project: Apple release 27.0 has native hooks that do not support Windows. Existing Windows projects remove direct Apple entries from their manifest and let Unity resolve the lock again. iOS projects on macOS install the Apple dependencies below. Auth keeps vendor source and gates intact and does not suppress vendor exceptions or logs.
+Android: set the minimum API level to 24 or higher. Register the game in Play Console, run Google setup with its numeric app ID, then configure signing and testers.
+
+iOS: enable Apple.GameKit and automatic entitlements in Apple Build Settings. Check console setup and provisioning with a real build.
+
+Windows: do not install Apple GameKit or Core. Their native hooks do not support Windows. Remove direct Apple entries from the manifest if there are any.
 
 ## Installation
 
-The source below targets 5.0.11. Confirm that this version and its exact prerequisites are served before changing a consumer manifest; a local Sandbox package is not a published release. Once served, add the package through the RiseOn registry:
+Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep the registries and packages the project already has.
 
 <!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
-    {
-      "name": "RiseOn",
-      "url": "https://upm.riseongamestudio.com",
-      "scopes": ["com.riseon"]
-    },
-    {
-      "name": "OpenUPM",
-      "url": "https://package.openupm.com",
-      "scopes": ["com.google.play.games", "com.google.external-dependency-manager", "com.cysharp", "com.annulusgames"]
-    }
+    { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
+    { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
     "com.riseon.auth": "5.0.11"
@@ -65,26 +61,13 @@ The source below targets 5.0.11. Confirm that this version and its exact prerequ
 ```
 <!-- /riseon:self-install -->
 
-Play Games 2.3.0 is available directly from [OpenUPM](https://openupm.com/packages/com.google.play.games/). Its declared EDM4U dependency remains on OpenUPM. An existing `com.google` scope on OpenUPM covers both packages. Keep the more specific `com.google.firebase` scope on RiseOn if your project uses Firebase. Remove any `com.google.play.games` scope from RiseOn when migrating. Do not import a second Play Games or EDM4U copy. Google setup continues to use the [official vendor plugin](https://github.com/playgameservices/play-games-plugin-for-unity).
+Git: in Package Manager, choose **Add package from git URL** and enter `https://github.com/riseongamestudio/Auth.git`. Keep the registries above: the dependencies come from them.
 
-For iOS development on macOS only, opt in to the hosted Apple packages. Add `com.apple.unityplugin` to the existing RiseOn registry scopes and GameKit to `dependencies`. The example shows the combined RiseOn entry. Preserve the project's other registries and dependencies:
+Local: set the dependency to a `file:` path, `"com.riseon.auth": "file:D:/path/to/Auth"`. Keep the registries above: the dependencies come from them.
 
-```json
-{
-  "scopedRegistries": [
-    { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon", "com.apple.unityplugin"] }
-  ],
-  "dependencies": {
-    "com.apple.unityplugin.gamekit": "4.1.0"
-  }
-}
-```
+Play Games comes from [OpenUPM](https://openupm.com/packages/com.google.play.games/). Do not import a second copy of Play Games or External Dependency Manager. If the RiseOn registry entry has a `com.google.play.games` scope, remove it.
 
-GameKit 4.1.0 resolves Core 3.3.0 transitively; Core declares no package dependencies. These ARM64 builds target iOS 15 or later, including the simulator, and macOS 12 or later on Apple silicon. They retain Apple's metadata and licenses. A local Apple source checkout or manual tarball build is not required for this installation route. Keep Apple Build Settings, Game Center entitlements, provisioning and native iOS validation as separate requirements. Do not add Apple packages to Windows projects: Android development and both Editor simulations remain available without them.
-
-The `RiseOn.Auth.GameKit` assembly compiles only when the corresponding SDK is installed and iOS is selected. Its internal factory registers before Boot; getters never authenticate. Missing or wrong SDK versions produce blocking issues with installation instructions. Auth does not install packages or substitute Editor simulation in a Player. Install the hosted version pair only after its registry metadata and native artifact hashes have been verified. Registry resolution does not replace native iOS build and device validation.
-
-Developers can use `https://github.com/riseongamestudio/Auth.git` as a Git package URL; dependencies still resolve through the project manifest and registries. Local development uses `"com.riseon.auth": "5.0.11"`.
+iOS on macOS only: add the scope `com.apple.unityplugin` to the RiseOn registry and `com.apple.unityplugin.gamekit` to `dependencies`. GameKit brings Apple Core with it. Apple builds target ARM64, iOS 15 or later and macOS 12 or later.
 
 ## Before Google Play Games is set up
 
@@ -225,13 +208,3 @@ The native bridge preserves the provider error domain and raw status code when s
 ## License
 
 RiseOn code uses [MIT](LICENSE.md). Distributors retain the vendor SDK licenses, Apache-2.0 notices, and applicable Google/Apple service terms. This package does not contain vendor binaries.
-
-Local package folder: `Packages/com.riseon.auth` or a local package checkout containing this package folder.
-
-Dependency installation sources: com.riseon.bootstrap, com.riseon.debug, com.riseon.core, com.google.play.games and Unity module dependencies are declared in package.json and resolved from their configured registries or OpenUPM.
-
-Git: https://github.com/riseongamestudio/Auth.git
-Local: file:../Auth
-
-Git: https://github.com/riseongamestudio/Auth.git
-Local: file:../Auth
