@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Cysharp.Threading.Tasks;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -21,7 +22,7 @@ namespace RiseOn.Auth.Tests {
             [Values("shutdown", "replacement", "signout", "account")] string transition) {
             var platform = new FakePlatform(); AuthSdk.editorPlatform = () => platform;
             if (!boot) {
-                var initialize = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None); platform.Complete(new());
+                var initialize = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask(); platform.Complete(new());
                 Assert.That(initialize.IsCompleted, Is.True); Assert.That(initialize.Result.Outcome, Is.EqualTo(BootOutcome.Degraded));
             }
             var callbacks = 0; Task<BootResult> replacement = null;
@@ -32,11 +33,11 @@ namespace RiseOn.Auth.Tests {
                     AuthSdk.Shutdown();
                     if (transition == "replacement") {
                         var next = new FakePlatform(); AuthSdk.editorPlatform = () => next;
-                        replacement = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None); next.Complete(new("new"));
+                        replacement = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask(); next.Complete(new("new"));
                     }
                 } else platform.Emit(transition == "signout" ? new NativeState() : new NativeState("b"));
             });
-            var bootCall = boot ? AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None) : null;
+            var bootCall = boot ? AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask() : null;
             var connectCall = boot ? null : AuthSdk.ConnectAsync();
             if (changed) platform.Emit(new("a")); else platform.Complete(new("a"));
             Assert.That(callbacks, Is.EqualTo(1));

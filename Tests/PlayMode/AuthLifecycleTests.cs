@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Cysharp.Threading.Tasks;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
@@ -18,14 +19,14 @@ namespace RiseOn.Auth.Tests {
         [UnityTest] public IEnumerator BootDegradesThenExplicitRetrySignsInAndRestartInvalidatesOldPlayer() {
             var fake = new Fake(); AuthSdk.editorPlatform = () => fake;
             var seen = new List<AuthStatus>(); using var subscription = AuthSdk.ObserveState(value => seen.Add(value.Status));
-            var boot = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None); fake.Complete(false);
+            var boot = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask(); fake.Complete(false);
             while (!boot.IsCompleted) yield return null;
             Assert.That(boot.Result.Outcome, Is.EqualTo(BootOutcome.Degraded)); Assert.That(boot.Result.AllowsDependents, Is.True);
             var retry = AuthSdk.ConnectAsync(); fake.Complete(true); while (!retry.IsCompleted) yield return null;
             var old = AuthSdk.State.Self;
             Assert.That(seen, Is.EqualTo(new[] { AuthStatus.NotStarted, AuthStatus.Connecting, AuthStatus.LocalOnly, AuthStatus.Connecting, AuthStatus.SignedIn }));
             AuthSdk.Shutdown(); var fresh = new Fake(); AuthSdk.editorPlatform = () => fresh;
-            var restarted = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None); fresh.Complete(true); while (!restarted.IsCompleted) yield return null;
+            var restarted = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask(); fresh.Complete(true); while (!restarted.IsCompleted) yield return null;
             yield return null;
             Assert.That(AuthSdk.State.Generation, Is.GreaterThan(old.Generation)); Assert.That(AuthSdk.State.Status, Is.EqualTo(AuthStatus.SignedIn));
             Assert.That(seen.Count, Is.EqualTo(8), "The caller-owned subscription survives session restart.");
@@ -41,16 +42,16 @@ namespace RiseOn.Auth.Tests {
         [UnityTest] public IEnumerator CanceledBootBeforeStartupDoesNotReportUnsupported() {
             var created = false; AuthSdk.editorPlatform = () => { created = true; return new Fake(); };
             using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
-            var boot = AuthSdk.Boot.ExecuteAsync(null, cancellation.Token); while (!boot.IsCompleted) yield return null;
+            var boot = AuthSdk.Boot.ExecuteAsync(null, cancellation.Token).AsTask(); while (!boot.IsCompleted) yield return null;
             Assert.That(boot.Result.Outcome, Is.EqualTo(BootOutcome.Canceled)); Assert.That(created, Is.False);
         }
         [UnityTest] public IEnumerator BootSuccessAndCancellationDoNotCancelNativeOperation() {
             var fake = new Fake(); AuthSdk.editorPlatform = () => fake;
             using var cancellation = new CancellationTokenSource();
-            var boot = AuthSdk.Boot.ExecuteAsync(null, cancellation.Token); cancellation.Cancel(); while (!boot.IsCompleted) yield return null;
+            var boot = AuthSdk.Boot.ExecuteAsync(null, cancellation.Token).AsTask(); cancellation.Cancel(); while (!boot.IsCompleted) yield return null;
             Assert.That(boot.Result.Outcome, Is.EqualTo(BootOutcome.Canceled)); Assert.That(AuthSdk.State.Status, Is.EqualTo(AuthStatus.Connecting));
             fake.Complete(true); yield return null; Assert.That(AuthSdk.State.Status, Is.EqualTo(AuthStatus.SignedIn));
-            var connected = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None); while (!connected.IsCompleted) yield return null;
+            var connected = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask(); while (!connected.IsCompleted) yield return null;
             Assert.That(connected.Result.Outcome, Is.EqualTo(BootOutcome.Succeeded)); Assert.That(fake.connects, Is.EqualTo(1));
         }
 
@@ -62,7 +63,7 @@ namespace RiseOn.Auth.Tests {
                 foreach (var platform in new[] { AuthPlatform.Android, AuthPlatform.IOS }) {
                     settings.platform = platform; settings.scenario = RiseOn.Auth.Editor.AuthScenario.Success;
                     RiseOn.Auth.Editor.AuthSimulation.Install();
-                    var connect = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None);
+                    var connect = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask();
                     while (!connect.IsCompleted) yield return null;
                     Assert.That(AuthSdk.State.Status, Is.EqualTo(AuthStatus.SignedIn));
                     Assert.That(AuthSdk.State.Platform, Is.EqualTo(platform));
@@ -81,7 +82,7 @@ namespace RiseOn.Auth.Tests {
         [UnityTest] public IEnumerator UnsupportedAdapterKeepsBootNotApplicableAndRetriesUnsupported() {
             var created = 0; AuthSdk.editorPlatform = () => { created++; return new UnsupportedPlatform(); };
             for (var attempt = 0; attempt < 2; attempt++) {
-                var boot = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None); while (!boot.IsCompleted) yield return null;
+                var boot = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask(); while (!boot.IsCompleted) yield return null;
                 Assert.That(boot.Result.Outcome, Is.EqualTo(BootOutcome.NotApplicable));
                 var retry = AuthSdk.ConnectAsync(); while (!retry.IsCompleted) yield return null;
                 Assert.That(retry.Result.Error.Code, Is.EqualTo(AuthCode.Unsupported));

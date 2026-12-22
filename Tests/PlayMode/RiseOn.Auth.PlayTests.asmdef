@@ -2,6 +2,7 @@
   "name": "RiseOn.Auth.PlayTests",
   "rootNamespace": "RiseOn.Auth.PlayTests",
   "references": [
+    "UniTask",
     "RiseOn.Auth",
     "RiseOn.Bootstrap",
     "RiseOn.Auth.Editor"
