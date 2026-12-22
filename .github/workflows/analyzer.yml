@@ -18,13 +18,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: riseongamestudio/Friend
-          ref: caec23ac4e178f9ded078e301d13e540c0170ef8
+          ref: 3ce9911ea907162101e3727198fcb4c31b191cd3
           path: .contract-friend
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: riseongamestudio/Leaderboard
-          ref: 7751e362fe82d4145cbd76743d9d8ff6aefa0f85
+          ref: 2eb27900c51760969680bf234b411d7b23d9feca
           path: .contract-leaderboard
           persist-credentials: false
       - shell: pwsh
