@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- The link to Bootstrap is the shared one, in the same place on every settings page.
+
 ## [5.0.11] - 2026-12-19
 
 - Pin the Unity 6.7 registry closure to Core 8.0.19, Bootstrap 6.0.11 and Debug 5.0.8.
