@@ -1,5 +1,9 @@
 # Changelog
 
+## [7.0.1] - 2026-12-23
+
+- Fixed: on iOS, `AuthSdk.OpenAccountHelpAsync` failed while another native popup was open. The help page now opens on top of it.
+
 ## [7.0.0] - 2026-12-23
 
 - **Breaking:** needs RiseOn.Bootstrap 9. What happens when the step fails is now chosen in the step's own settings on the Bootstrap page. By default the player continues as a guest, and the outcome is Degraded.

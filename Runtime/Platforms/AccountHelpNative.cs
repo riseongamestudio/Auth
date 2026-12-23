@@ -69,7 +69,7 @@ namespace RiseOn.Auth {
                 completion.TrySetResult(route == 1 || route == 2
                     ? Result<AuthAccountHelpPresentation, AuthCode>.Success(route == 1 ? AuthAccountHelpPresentation.Overlay : AuthAccountHelpPresentation.SystemBrowser, AuthCode.Success)
                     : AccountHelp.Failure(AuthCode.Unavailable, route < 0
-                        ? "Account help requires an active app without another native presentation. Close it and try again."
+                        ? "Account help needs the app in front with no native screen still opening or closing. Try again in a moment."
                         : "No browser accepted account help. Install or enable a browser."));
             });
         }

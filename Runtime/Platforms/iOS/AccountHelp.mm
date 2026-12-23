@@ -11,6 +11,13 @@ typedef void (*ROAuthAccountHelpCallback)(long long request, int route);
 }
 @end
 
+// iOS presents only from the screen on top, so walk up past any popup that is already open.
+static UIViewController *ROAuthTopController(void) {
+    UIViewController *top = UnityGetGLViewController();
+    while (top.presentedViewController != nil && !top.presentedViewController.isBeingDismissed) top = top.presentedViewController;
+    return top;
+}
+
 // Acknowledges presentation dispatch or the system browser's actual open result,
 // never page loading, dismissal, or a change of account.
 extern "C" void RiseOnAuthPresentAccountHelp(const char *rawUrl, long long request, ROAuthAccountHelpCallback completed) {
@@ -22,7 +29,7 @@ extern "C" void RiseOnAuthPresentAccountHelp(const char *rawUrl, long long reque
     if (url == nil) { completed(request, 0); return; }
     UIApplication *application = [UIApplication sharedApplication];
     if (application.applicationState != UIApplicationStateActive) { completed(request, -1); return; }
-    UIViewController *presenter = UnityGetGLViewController();
+    UIViewController *presenter = ROAuthTopController();
     if (presenter != nil && (presenter.presentedViewController != nil || presenter.isBeingDismissed || presenter.isBeingPresented)) {
         completed(request, -1); return;
     }
