@@ -1,5 +1,9 @@
 # Changelog
 
+## [6.0.2] - 2026-12-23
+
+- Fixed: on iOS, a player whom Game Center gives only a temporary ID was reported as signed in. The ID changes at every launch, so cloud saves and scores stored under it were lost. This happens while the app is not registered in App Store Connect; `AuthSdk.State` now carries that error instead.
+
 ## [6.0.1] - 2026-12-23
 
 - Fixed: an iOS game that followed the README could not link in Xcode. `com.apple.unityplugin.core` must be listed in the project's `dependencies`; the README says so and the build check reports it.

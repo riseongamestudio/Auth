@@ -1,5 +1,6 @@
 ﻿#if UNITY_IOS
 using System;
+using System.Runtime.InteropServices;
 using Apple.Core.Runtime;
 using Apple.GameKit;
 using Cysharp.Threading.Tasks;
@@ -10,6 +11,7 @@ namespace RiseOn.Auth {
     internal sealed class GameKitAuth : IAuthPlatform {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         private static void Install() { AuthSdk.gameKitPlatform = () => new GameKitAuth(); }
+        [DllImport("__Internal")] private static extern int ROAuthPlayerIdIsPersistent();
         private bool disposed;
         private bool listening;
         private NativeState last = new();
@@ -42,7 +44,13 @@ namespace RiseOn.Auth {
         }
         public NativeState Read() {
             var player = GKLocalPlayer.Local;
-            return player.IsAuthenticated ? new(player.GamePlayerId, player.DisplayName) : last.error != null ? new(last.code, last.error) : new(AuthCode.AuthenticationFailed, new("ReadState", "Game Center is not authenticated. Sign in to Game Center in the device settings."));
+            if (player.IsAuthenticated && ROAuthPlayerIdIsPersistent() is not 0) return new(player.GamePlayerId, player.DisplayName);
+            if (last.error != null) return new(last.code, last.error);
+
+            // A temporary ID changes at every launch. Data saved under it could never be found again, so it is not a signed-in player.
+            return new(AuthCode.AuthenticationFailed, new("ReadState", player.IsAuthenticated
+                ? "Game Center gave only a temporary player ID. Register the app in App Store Connect and turn on Game Center for it."
+                : "Game Center is not authenticated. Sign in to Game Center in the device settings."));
         }
         public UniTask<NativeState> Refresh() { return UniTask.FromResult(Read()); }
         public async UniTask<Result<AuthPhoto, AuthCode>> LoadPhoto(AuthPlayer player) {

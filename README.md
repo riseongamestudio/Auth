@@ -40,7 +40,7 @@ The `ODIN_INSPECTOR_4_1` scripting symbol must be defined. Desktop players retur
 
 Android: set the minimum API level to 24 or higher. Register the game in Play Console, run Google setup with its numeric app ID, then configure signing and testers.
 
-iOS: enable Apple.GameKit and automatic entitlements in Apple Build Settings. Check console setup and provisioning with a real build.
+iOS: enable Apple.GameKit and automatic entitlements in Apple Build Settings. Register the app in App Store Connect with Game Center on: before that, Game Center gives a different player ID at every launch, and Auth reports the player as not signed in. Check console setup and provisioning with a real build.
 
 Windows: do not install Apple GameKit or Core. Their native hooks do not support Windows. Remove direct Apple entries from the manifest if there are any.
 
@@ -56,7 +56,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.auth": "6.0.1"
+    "com.riseon.auth": "6.0.2"
   }
 }
 ```
