@@ -1,5 +1,9 @@
 # Changelog
 
+## [7.0.0] - 2026-12-23
+
+- **Breaking:** needs RiseOn.Bootstrap 9. What happens when the step fails is now chosen in the step's own settings on the Bootstrap page. By default the player continues as a guest, and the outcome is Degraded.
+
 ## [6.0.2] - 2026-12-23
 
 - Fixed: on iOS, a player whom Game Center gives only a temporary ID was reported as signed in. The ID changes at every launch, so cloud saves and scores stored under it were lost. This happens while the app is not registered in App Store Connect; `AuthSdk.State` now carries that error instead.

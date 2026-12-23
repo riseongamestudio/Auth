@@ -6,6 +6,7 @@
     "UniTask",
     "RiseOn.Auth",
     "RiseOn.Bootstrap",
+    "RiseOn.Bootstrap.Testing",
     "RiseOn.Auth.Editor"
   ],
   "includePlatforms": [],

@@ -2,10 +2,12 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using RiseOn.Bootstrap;
+using RiseOn.Bootstrap.Testing;
 using RiseOn.Core;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -37,14 +39,19 @@ namespace RiseOn.Auth.Tests {
             var photo = old.LoadPhotoAsync().AsTask(); while (!photo.IsCompleted) yield return null;
             Assert.That(photo.Result.Code, Is.EqualTo(AuthCode.StaleSession));
         }
-        [UnityTest] public IEnumerator SetupMistakeLetsTheGameOfferRetryOrContinue() {
+        [UnityTest] public IEnumerator SetupMistakeLetsTheGameGoOnAsGuest() {
             var fake = new Fake(); AuthSdk.editorPlatform = () => fake;
             var boot = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask(); fake.Fail(new(AuthCode.Configuration, new("Connect", "Game Center does not recognize this app.")));
             while (!boot.IsCompleted) yield return null;
             Assert.That(boot.Result.Outcome, Is.EqualTo(BootOutcome.Failed));
-            Assert.That(boot.Result.Failure.Actions, Is.EqualTo(new[] { BootAction.Retry, BootAction.Continue })); Assert.That(AuthSdk.Boot.CreateDefaults().Actions, Is.EqualTo(new[] { BootAction.Retry, BootAction.Continue }));
-            var proceed = AuthSdk.Boot.RecoverAsync(BootAction.Continue, null, CancellationToken.None).AsTask(); while (!proceed.IsCompleted) yield return null;
-            Assert.That(proceed.Result.Outcome, Is.EqualTo(BootOutcome.Degraded)); Assert.That(proceed.Result.AllowsDependents, Is.True);
+            Assert.That(boot.Result.Failure.CanRetry, Is.True);
+            using var run = new BootHarness(new AuthBootStep()); run.Start();
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("does not recognize this app"));
+            for (var i = 0; i < 100 && fake.connects < 2; i++) { run.Tick(); yield return null; }
+            fake.Fail(new(AuthCode.Configuration, new("Connect", "Game Center does not recognize this app.")));
+            for (var i = 0; i < 100 && run.Snapshot.State is not BootRunState.Completed; i++) { run.Tick(); yield return null; }
+            var result = run.Snapshot.Steps.Single().Result;
+            Assert.That(result.Outcome, Is.EqualTo(BootOutcome.Degraded)); Assert.That(result.AllowsDependents, Is.True);
             Assert.That(AuthSdk.State.Status, Is.EqualTo(AuthStatus.Failed)); Assert.That(AuthSdk.State.Code, Is.EqualTo(AuthCode.Configuration));
         }
         [UnityTest] public IEnumerator ManualConnectBeforeBootWaitsForBootWithoutCreatingNativeAdapter() {
