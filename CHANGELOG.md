@@ -3,6 +3,8 @@
 ## [6.0.1] - 2026-12-23
 
 - Fixed: an iOS game that followed the README could not link in Xcode. `com.apple.unityplugin.core` must be listed in the project's `dependencies`; the README says so and the build check reports it.
+- A failed sign-in at startup now offers Continue as well as Retry, so the game can let the player in without an account. Choose the buttons under the Auth step on the Bootstrap page; a profile saved before this version keeps only Retry until you add Continue.
+- Fixed: the package compiles in a project that does not have Newtonsoft Json; it is now a declared dependency.
 
 ## [6.0.0] - 2026-12-23
 

@@ -97,7 +97,7 @@ namespace RiseOn.Auth {
             catch (InvalidOperationException error) { return Result<AuthState, AuthCode>.Failure(AuthCode.NotStarted, new ResultError(operation, error.Message, exception: error)); }
             if (session != null) return null;
             var reason = outcome.Failure?.Message ?? outcome.Reason ?? outcome.Outcome.ToString();
-            var code = outcome.Outcome switch { BootOutcome.NotApplicable => AuthCode.Unsupported, BootOutcome.Failed => AuthCode.Configuration, _ => AuthCode.NotStarted };
+            var code = outcome.Outcome switch { BootOutcome.NotApplicable => AuthCode.Unsupported, BootOutcome.Failed or BootOutcome.Degraded => AuthCode.Configuration, _ => AuthCode.NotStarted };
             return Result<AuthState, AuthCode>.Failure(code,
                 new ResultError(operation, "Auth did not start (" + reason + "). Check the Auth step in the boot profile and BootstrapSdk.Report."));
         }

@@ -7,7 +7,11 @@ using UnityEngine;
 
 namespace RiseOn.Auth {
     internal sealed class AuthBootStep : BootStep {
-        public override BootStepSettings CreateDefaults() { var settings = new BootStepSettings(); settings.Stages.Add(new(nameof(AuthStage.Connect), "Connecting game services")); return settings; }
+        public override BootStepSettings CreateDefaults() {
+            var settings = new BootStepSettings { FailureTitle = "Sign-in unavailable", FailureMessage = "We couldn't sign you in. You can try again or play without signing in.", ContinueText = "Play without signing in" };
+            settings.Stages.Add(new(nameof(AuthStage.Connect), "Connecting game services")); settings.Actions.Add(BootAction.Continue);
+            return settings;
+        }
         public override string Name => "Auth";
         public override bool CanRetry => true;
         public override void Declare(BootDeclaration declaration) { declaration.Stages<AuthStage>(); }
@@ -21,11 +25,14 @@ namespace RiseOn.Auth {
             } catch (OperationCanceledException) when (token.IsCancellationRequested) { return BootResult.Canceled("Auth waiter canceled");
             } catch (Exception error) { return Failure(AuthCode.Configuration, new("Boot", string.IsNullOrWhiteSpace(error.Message) ? "Auth could not start." : error.Message, exception: error)); }
 
-            static BootResult Failure(AuthCode code, ResultError error) { return BootResult.Failed(new BootFailure("RiseOn.Auth", code.ToString(), error.Operation, "Authentication setup failed", code + ": " + error, new[] { BootAction.Retry })); }
+            static BootResult Failure(AuthCode code, ResultError error) { return BootResult.Failed(new BootFailure("RiseOn.Auth", code.ToString(), error.Operation, "Authentication setup failed", code + ": " + error, new[] { BootAction.Retry, BootAction.Continue })); }
         }
         public override UniTask<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
-            if (action is not BootAction.Retry) throw new InvalidOperationException("Auth only supports Retry.");
-            return ExecuteAsync(context, token);
+            return action switch {
+                BootAction.Retry => ExecuteAsync(context, token),
+                BootAction.Continue => UniTask.FromResult(BootResult.Degraded("The player continued without signing in", postcondition: true)),
+                _ => throw new InvalidOperationException("Auth supports Retry and Continue.")
+            };
         }
     }
 }

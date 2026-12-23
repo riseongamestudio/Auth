@@ -37,6 +37,16 @@ namespace RiseOn.Auth.Tests {
             var photo = old.LoadPhotoAsync().AsTask(); while (!photo.IsCompleted) yield return null;
             Assert.That(photo.Result.Code, Is.EqualTo(AuthCode.StaleSession));
         }
+        [UnityTest] public IEnumerator SetupMistakeLetsTheGameOfferRetryOrContinue() {
+            var fake = new Fake(); AuthSdk.editorPlatform = () => fake;
+            var boot = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask(); fake.Fail(new(AuthCode.Configuration, new("Connect", "Game Center does not recognize this app.")));
+            while (!boot.IsCompleted) yield return null;
+            Assert.That(boot.Result.Outcome, Is.EqualTo(BootOutcome.Failed));
+            Assert.That(boot.Result.Failure.Actions, Is.EqualTo(new[] { BootAction.Retry, BootAction.Continue })); Assert.That(AuthSdk.Boot.CreateDefaults().Actions, Is.EqualTo(new[] { BootAction.Retry, BootAction.Continue }));
+            var proceed = AuthSdk.Boot.RecoverAsync(BootAction.Continue, null, CancellationToken.None).AsTask(); while (!proceed.IsCompleted) yield return null;
+            Assert.That(proceed.Result.Outcome, Is.EqualTo(BootOutcome.Degraded)); Assert.That(proceed.Result.AllowsDependents, Is.True);
+            Assert.That(AuthSdk.State.Status, Is.EqualTo(AuthStatus.Failed)); Assert.That(AuthSdk.State.Code, Is.EqualTo(AuthCode.Configuration));
+        }
         [UnityTest] public IEnumerator ManualConnectBeforeBootWaitsForBootWithoutCreatingNativeAdapter() {
             var created = false; AuthSdk.editorPlatform = () => { created = true; return new Fake(); };
             using var cancellation = new CancellationTokenSource();
@@ -134,6 +144,7 @@ namespace RiseOn.Auth.Tests {
             public event Action<NativeState> Changed { add {} remove {} }
             public void Connect(bool manual, Action<NativeState> callback) { ++connects; pending = callback; }
             internal void Complete(bool signedIn) { native = signedIn ? new("test-self") : new(AuthCode.Canceled, new("Connect", "test cancellation")); pending(native); }
+            internal void Fail(NativeState state) { native = state; pending(native); }
             public NativeState Read() { return native; }
             public UniTask<NativeState> Refresh() { return UniTask.FromResult(native); }
             public UniTask<Result<AuthPhoto, AuthCode>> LoadPhoto(AuthPlayer player) { return UniTask.FromResult(Result<AuthPhoto, AuthCode>.Success(null, AuthCode.Success)); }

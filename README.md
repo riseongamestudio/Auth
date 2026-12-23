@@ -29,6 +29,7 @@ Unity developers use `com.riseon.auth` to connect Google Play Games v2 on Androi
 | `com.riseon.debug` | Automatic, RiseOn registry | Developer tools |
 | `com.riseon.core` | Automatic, RiseOn registry | Editor controls and CodeRename |
 | `com.google.play.games` | Automatic, OpenUPM registry | Google Play Games on Android |
+| `com.unity.nuget.newtonsoft-json` | Automatic, Unity registry | CLI action input |
 | `com.unity.modules.uielements` | Automatic, built into Unity | UI Toolkit views |
 | `com.unity.modules.unitywebrequesttexture` | Automatic, built into Unity | Photo downloads |
 | `com.unity.modules.imageconversion` | Automatic, built into Unity | Photo bytes |
@@ -97,7 +98,7 @@ A game settings button can call `ConnectAsync`. Concurrent callers share one att
 
 1. Open **Project Settings > RiseOn > Auth**, review Issues, and use the vendor setup buttons.
 2. After Google setup, choose **Google profile creation** in Project Settings > RiseOn > Auth. The manifest is authoritative: absent or literal `false` uses Google default; literal `true` defers its automatic profile creation prompt. Checking setup, import, and settings activation only read the policy and retain existing explicit suppression. **Use Google profile creation default** removes the override; **Defer Google profile creation** writes `true`. Both explicit choices support Undo/redo and refuse stale or externally changed manifests. Malformed or duplicate metadata blocks validation and must be corrected in the vendor manifest. Neither choice forces interactive sign-in on launch.
-3. Include Auth in the boot plan. Consumers declare `Requires(AuthSdk.Boot)` against the shared singleton. SignedIn returns Succeeded; LocalOnly returns Degraded and allows dependents. **Open Bootstrap** at the top of the page opens **Project Settings > RiseOn > Bootstrap**; Auth has no separate schedule asset.
+3. Include Auth in the boot plan. Consumers declare `Requires(AuthSdk.Boot)` against the shared singleton. SignedIn returns Succeeded; LocalOnly returns Degraded and allows dependents. A failed sign-in offers **Retry** and **Continue** (play without signing in); under **Actions** of the Auth step the game keeps the ones its players should see. **Open Bootstrap** at the top of the page opens **Project Settings > RiseOn > Bootstrap**; Auth has no separate schedule asset.
 4. Observe state and dispatch service operations only while SignedIn.
 
 ```csharp
