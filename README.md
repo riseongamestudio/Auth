@@ -33,7 +33,7 @@ Unity developers use `com.riseon.auth` to connect Google Play Games v2 on Androi
 | `com.unity.modules.unitywebrequesttexture` | Automatic, built into Unity | Photo downloads |
 | `com.unity.modules.imageconversion` | Automatic, built into Unity | Photo bytes |
 | `com.unity.modules.androidjni` | Automatic, built into Unity | Android bridge |
-| `com.apple.unityplugin.gamekit` | RiseOn registry, only for iOS on macOS | Game Center sign-in |
+| `com.apple.unityplugin.gamekit` and `com.apple.unityplugin.core` | RiseOn registry, only for iOS on macOS | Game Center sign-in |
 
 The `ODIN_INSPECTOR_4_1` scripting symbol must be defined. Desktop players return `Unsupported`.
 
@@ -55,7 +55,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.auth": "6.0.0"
+    "com.riseon.auth": "6.0.1"
   }
 }
 ```
@@ -67,7 +67,7 @@ Local: set the dependency to a `file:` path, `"com.riseon.auth": "file:D:/path/t
 
 Play Games comes from [OpenUPM](https://openupm.com/packages/com.google.play.games/). Do not import a second copy of Play Games or External Dependency Manager. If the RiseOn registry entry has a `com.google.play.games` scope, remove it.
 
-iOS on macOS only: add the scope `com.apple.unityplugin` to the RiseOn registry and `com.apple.unityplugin.gamekit` to `dependencies`. GameKit brings Apple Core with it. Apple builds target ARM64, iOS 15 or later and macOS 12 or later.
+iOS on macOS only: add the scope `com.apple.unityplugin` to the RiseOn registry and both `"com.apple.unityplugin.gamekit": "4.1.0"` and `"com.apple.unityplugin.core": "3.3.0"` to `dependencies`. Core needs its own line: Apple's build step reads only the packages listed there, and without Core Xcode stops with undefined symbols. Apple builds target ARM64, iOS 15 or later and macOS 12 or later.
 
 ## Before Google Play Games is set up
 

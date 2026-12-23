@@ -1,5 +1,9 @@
 # Changelog
 
+## [6.0.1] - 2026-12-23
+
+- Fixed: an iOS game that followed the README could not link in Xcode. `com.apple.unityplugin.core` must be listed in the project's `dependencies`; the README says so and the build check reports it.
+
 ## [6.0.0] - 2026-12-23
 
 - **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.

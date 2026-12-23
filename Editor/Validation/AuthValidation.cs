@@ -59,8 +59,8 @@ namespace RiseOn.Auth.Editor {
             if (target is BuildTarget.iOS) {
                 var packages = UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages();
                 if (!packages.Any(package => package.name is "com.apple.unityplugin.gamekit" && package.version is "4.1.0") ||
-                    !packages.Any(package => package.name is "com.apple.unityplugin.core" && package.version is "3.3.0")) {
-                    issues.Add(new(target, true, "Install Apple GameKit 4.1.0 from https://upm.riseongamestudio.com with the com.apple.unityplugin scope on macOS for iOS; it resolves Core 3.3.0. Windows simulation does not need these Apple-only SDKs.", "Open install instructions", OpenInstall));
+                    !packages.Any(package => package.name is "com.apple.unityplugin.core" && package.version is "3.3.0" && package.isDirectDependency)) {
+                    issues.Add(new(target, true, "Add com.apple.unityplugin.gamekit 4.1.0 and com.apple.unityplugin.core 3.3.0 to the dependencies in Packages/manifest.json, on macOS for iOS, from https://upm.riseongamestudio.com with the com.apple.unityplugin scope. Without its own line, Apple's build step leaves Core out and Xcode cannot link the game. Windows simulation does not need these Apple-only SDKs.", "Open install instructions", OpenInstall));
                 } else if (validateGameKit != null) validateGameKit(issues);
                 else issues.Add(new(target, true, "Validate Game Center entitlements on macOS with iOS selected. The Apple vendor settings API is available only there.", "Open Apple settings", OpenApple));
             }
