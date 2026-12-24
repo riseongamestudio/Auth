@@ -13,7 +13,7 @@ namespace RiseOn.Auth {
     internal static class AccountPage {
         private const string AndroidHelp = "https://support.google.com/googleplay/answer/14754238";
         private const string IosHelp     = "https://support.apple.com/guide/iphone/iph3b2f23e83/ios";
-        // Google's screen closes by itself within a second when the device has no Google account, and says nothing about it.
+        // Google's screen closes by itself within a second when the device has no Google account, and says nothing about it. A player who is signed in has one, and may simply be quick.
         private const double ClosedByItself = 2;
 
         // A second tap waits for the screen that is already open.
@@ -75,7 +75,7 @@ namespace RiseOn.Auth {
                 Debug.LogWarning($"{nameof(AuthSdk)}: the Play Games settings did not open, so the player gets Google's instructions. {error.Message}");
                 return false;
             }
-            return Time.realtimeSinceStartupAsDouble - started > ClosedByItself;
+            return AuthSdk.State.Status is AuthStatus.SignedIn || Time.realtimeSinceStartupAsDouble - started > ClosedByItself;
         }
         #endif
 

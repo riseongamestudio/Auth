@@ -120,6 +120,7 @@ namespace RiseOn.Auth.Editor {
             } else item = Button(text, 17, color, Color.clear, 50, 0, clicked);
             item.style.unityTextAlign          = align;
             item.style.unityFontStyleAndWeight = FontStyle.Normal;
+            item.style.letterSpacing           = 0;
             Pad(item, 16, 4);
             return item;
         }
