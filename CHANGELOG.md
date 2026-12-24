@@ -1,5 +1,10 @@
 # Changelog
 
+## [9.1.0] - 2026-12-24
+
+- On iOS, `AuthSdk.ManageAccountAsync` opens a panel over the game, the same on every iOS version: the player's name and photo, a button to their Game Center profile, and a button to the device's Settings > Game Center for the nickname, avatar, privacy and signing out. That button uses a link Apple does not document; see the README. It replaces the profile alone on older iOS, and Apple's web page on iOS 26 and for a player who is signed out.
+- With the iOS build target, the Editor shows stand-ins of the panel and of both screens behind it.
+
 ## [9.0.1] - 2026-12-24
 
 - Fixed: from iOS 26, `AuthSdk.ManageAccountAsync` opened a Game Center profile without Sign Out, so the player could not change the account from there. It now opens Apple's instructions. Older iOS still opens the profile, whose menu leads to Sign Out.

@@ -24,7 +24,7 @@ namespace RiseOn.Auth {
         internal static Func<IAuthPlatform> editorPlatform;
         internal static Func<IAuthPlatform> gameKitPlatform;
         /// <summary>The Editor's stand-in of the account screen. False when the simulated device would not show it.</summary>
-        internal static Func<UniTask<bool>> editorAccountSettings;
+        internal static Func<UniTask<bool>> editorAccountScreen;
         internal static Action editorStarted;
         internal static Action editorStopped;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -39,8 +39,8 @@ namespace RiseOn.Auth {
             return await Connect(true, token);
         }
         /// <summary>Lets the player change the account they play with, over the game, and completes when they are back. That does not tell whether they changed it.<br/>
-        /// Android opens Google's Play Games settings. iOS opens the player's Game Center profile, whose menu leads to the device's Game Center settings.<br/>
-        /// A device that cannot show these gets the vendor's instructions, such as an iPhone without a Game Center sign-in.</summary>
+        /// Android opens Google's Play Games settings, or Google's instructions on a device that cannot show them.<br/>
+        /// iOS opens a panel with the player, a button to their Game Center profile, and one to the device's Game Center settings, where the account changes.</summary>
         /// <remarks>Works before Boot and without a sign-in. Canceling the token ends only this wait; the screen stays open.</remarks>
         public static async UniTask<Result<AuthCode>> ManageAccountAsync(CancellationToken token = default) {
             await UniTask.SwitchToMainThread(token);

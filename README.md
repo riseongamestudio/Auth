@@ -57,7 +57,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.auth": "9.0.1"
+    "com.riseon.auth": "9.1.0"
   }
 }
 ```
@@ -177,11 +177,14 @@ Call `await AuthSdk.ManageAccountAsync(token)` from a button in the game's setti
 |---|---|
 | Android | Google's own Play Games settings, where the player picks the sign-in account |
 | Android whose Google Play services lack that screen, or without a Google account | Google's instructions, as a web page |
-| iOS 26 and newer | Apple's instructions, as a web page: the player signs out in Settings > Game Center. The Game Center profile that games can open there has no Sign Out |
-| Older iOS, signed in to Game Center | The player's Game Center profile. Its menu (•••) > Profile Settings leads to the device's Game Center settings, with Sign Out and a way back to the game |
-| Older iOS, signed out | Apple's instructions, as a web page. `ConnectAsync` is what shows Apple's sign-in |
+| iOS, signed in to Game Center | A panel with the player's name and photo, and two buttons: their Game Center profile (achievements, friends) over the game, and the device's Settings > Game Center, where the player changes the nickname, avatar and privacy or signs out |
+| iOS, signed out | The same panel with the Settings button only, to sign in there |
 | Editor, Android build target | A stand-in of Google's screen, with the accounts of the [simulated device](#the-simulated-device) |
-| Editor, iOS build target | Apple's instructions, as on iOS 26. Change the account on the [settings page](#the-simulated-device) |
+| Editor, iOS build target | Stand-ins of the panel, the profile and those settings, with the same accounts |
+
+On iOS a game cannot sign the player out. The panel uses the words of the iOS settings, in the device's language, and follows the account when the player comes back.
+
+The Settings button opens `App-prefs:GAMECENTER`, a link that Apple does not document. On an iPhone with iOS 17.5 it opens the Game Center page; on the iOS 26.5 simulator it stops at the front of Settings, which is why the button spells out the way. App Review has rejected apps for links of the `prefs:root=` and `App-Prefs:root=` form under guideline 2.5.1. We found no report about the form used here, and apps in the App Store have it in their public source, but Apple calls every undocumented link unsupported. If a review names it, tell us.
 
 The result is `Unavailable` when nothing could open; show the player a message. Canceling the token ends only the wait. The result does not tell whether the player changed the account, so keep following `AuthSdk.StateChanged`. A Play Games gamer name is not a Google account email.
 

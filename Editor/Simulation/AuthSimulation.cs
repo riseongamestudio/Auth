@@ -2,6 +2,7 @@
 using System.IO;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using RiseOn.Platform.Platforms.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -34,16 +35,17 @@ namespace RiseOn.Auth.Editor {
         internal static void Install() {
             AuthSdk.editorPlatform = () => Current = new SimulationPlatform(Platform, AuthSimulationSettings.instance.scenario);
             AuthSdk.editorStarted = AuthSimulationOverlay.Show;
-            AuthSdk.editorAccountSettings = OpenAccountSettings;
+            AuthSdk.editorAccountScreen = OpenAccountScreen;
             AuthSdk.editorStopped = AuthSimulationOverlay.Close;
         }
 
-        // False where the player gets the web page: on iOS 26 and newer, and on Android without an account, where Google's screen closes at once.
-        private static async UniTask<bool> OpenAccountSettings() {
-            if (Platform is not AuthPlatform.Android || AuthSimulationSettings.instance.accounts.Count == 0) return false;
+        // False on Android without an account, where Google's screen closes at once and the player gets the web page.
+        private static async UniTask<bool> OpenAccountScreen() {
+            var android = Platform is AuthPlatform.Android;
+            if (android && AuthSimulationSettings.instance.accounts.Count == 0) return false;
             // Batch mode has nobody to close the screen.
             if (Application.isBatchMode) return true;
-            await new PlayGamesSettingsStandIn().ShowAsync();
+            await (android ? (PlatformStandIn) new PlayGamesSettingsStandIn() : new AccountPanelStandIn()).ShowAsync();
             return true;
         }
 
