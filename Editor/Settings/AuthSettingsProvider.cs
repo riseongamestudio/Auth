@@ -67,17 +67,38 @@ namespace RiseOn.Auth.Editor {
             using (var section = Section.Foldout("Auth.Simulation", "Editor simulation", "Fixtures stay in Library/RiseOn/AuthSimulation and never enter builds.")) {
                 if (section.Open) {
                     var fixture = AuthSimulationSettings.instance;
-                    ChoiceFieldUtility.Value(new GUIContent("Platform"), new[] { ("Android", AuthPlatform.Android), ("iOS", AuthPlatform.IOS) }, fixture.platform, value => Change(fixture, () => fixture.platform = value));
-                    ChoiceFieldUtility.Enum(new GUIContent("Next connection"), fixture.scenario, value => Change(fixture, () => fixture.scenario = value));
+                    DrawAccounts(fixture);
+                    ChoiceFieldUtility.Enum(new GUIContent("Next connection"), fixture.scenario, value => fixture.Change("Change Auth simulation", () => fixture.scenario = value));
                     EditorGUI.BeginChangeCheck();
                     var order = EditorGUILayout.IntField(new GUIContent("Overlay order", "Native simulation range: 30000–32767."), fixture.sortingOrder);
-                    if (EditorGUI.EndChangeCheck()) Change(fixture, () => fixture.sortingOrder = Mathf.Clamp(order, 30000, 32767));
-                    EditorGUILayout.HelpBox("Fixtures apply to the next session. Enter Play Mode and run AuthSdk.Boot to show the simulation controls. ConnectAsync retries an existing session.", MessageType.Info);
+                    if (EditorGUI.EndChangeCheck()) fixture.Change("Change Auth simulation", () => fixture.sortingOrder = Mathf.Clamp(order, AuthSimulationSettings.MinOrder, AuthSimulationSettings.MaxOrder));
+                    EditorGUILayout.HelpBox("The simulated device is Android or iOS, as the active build target is. A running game notices a change of account at once; Next connection and Overlay order apply to the next session.", MessageType.Info);
                     if (EditorApplication.isPlaying && GUILayout.Button("Reset simulated session")) AuthSimulation.Reset();
                 }
             }
 
-            static void Change(AuthSimulationSettings fixture, Action action) { Undo.RecordObject(fixture, "Change Auth simulation"); action(); fixture.Store(); }
+            static void DrawAccounts(AuthSimulationSettings device) {
+                var choices = new List<(string, string)> { ("Nobody", "") };
+                foreach (var account in device.accounts) choices.Add((account.name, account.id));
+                ChoiceFieldUtility.Value(new GUIContent("Signed in", "Who the player is on the simulated device."), choices, device.SignedIn?.id ?? "", id => {
+                    if (device.accounts.Find(account => account.id == id) is { } picked) device.SignIn(picked);
+                    else device.SignOut();
+                });
+                SimulatedAccount removed = null;
+                for (var i = 0; i < device.accounts.Count; i++) {
+                    var account = device.accounts[i];
+                    using var row = new EditorGUILayout.HorizontalScope();
+                    EditorGUI.BeginChangeCheck();
+                    var name = EditorGUILayout.DelayedTextField(new GUIContent(i == 0 ? "Accounts" : " ", "The accounts on the simulated device."), account.name).Trim();
+                    if (EditorGUI.EndChangeCheck() && name.Length > 0) device.Rename(account, name);
+                    if (GUILayout.Button(new GUIContent("Remove", "Removing the account in use signs it out."), GUILayout.Width(64))) removed = account;
+                }
+                if (removed != null) device.Remove(removed);
+                using (new EditorGUILayout.HorizontalScope()) {
+                    EditorGUILayout.PrefixLabel(" ");
+                    if (GUILayout.Button("Add account")) device.Add();
+                }
+            }
         }
 
         private void Choose(AuthProfileCreation policy, string snapshot, long epoch) {

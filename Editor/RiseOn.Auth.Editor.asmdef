@@ -10,6 +10,8 @@
     "Google.Play.Games",
     "Google.Play.Games.Editor",
     "RiseOn.Core",
+    "RiseOn.Platform",
+    "RiseOn.Platform.Platforms.Editor",
     "RiseOn.Debug",
     "RiseOn.Debug.Editor"
   ],

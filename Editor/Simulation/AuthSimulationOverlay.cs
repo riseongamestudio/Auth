@@ -30,7 +30,7 @@ namespace RiseOn.Auth.Editor {
                 Add(root, "Complete pending: success", () => AuthSimulation.Current?.Complete(AuthScenario.Success));
                 Add(root, "Complete pending: cancel", () => AuthSimulation.Current?.Complete(AuthScenario.Canceled));
                 Add(root, "Switch simulated account", () => AuthSimulation.Current?.Switch());
-                Add(root, "Lose authentication", () => AuthSimulation.Current?.Lose());
+                Add(root, "Sign out", () => AuthSimulationSettings.instance.SignOut());
                 Add(root, "Replay duplicate event", () => AuthSimulation.Current?.Duplicate());
                 Add(root, "Hide simulation controls", Close);
                 context.subscription = value => context.state.text = $"{value.Platform} · {value.Status}\nGeneration {value.Generation} · Version {value.Version}\n{value.Error}";

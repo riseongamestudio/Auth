@@ -1,12 +1,15 @@
 package com.riseon.auth;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.net.Uri;
 import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.games.PlayGames;
 
 /** Uses native authentication and player data independently of the Unity plugin's cached user. */
 public final class AuthBridge {
+    private static final int SETTINGS_REQUEST = 0x5241;
+
     private AuthBridge() {}
     public interface Callback {
         void complete(String id, String name, String domain, String code, String message);
@@ -73,6 +76,13 @@ public final class AuthBridge {
                 });
             } catch (Exception error) { photoFailure(callback, error); }
         });
+    }
+    /**
+     * Opens Google's Play Games settings over the game, with the sign-in account in them. Throws when the device has no such screen.
+     * The screen closes at once unless it is started for a result, which is how it learns what game asks. The result itself says nothing.
+     */
+    public static void openAccountSettings(Activity activity) {
+        activity.startActivityForResult(new Intent("com.google.android.gms.games.ui.settings.LAUNCH_GAMES_SETTINGS_V2").setPackage("com.google.android.gms"), SETTINGS_REQUEST);
     }
     private static void canceled(Callback callback) {
         callback.complete(null, null, "GooglePlayGames.Task", "Canceled", "The native authentication task was canceled.");

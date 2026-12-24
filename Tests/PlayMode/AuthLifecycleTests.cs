@@ -81,25 +81,31 @@ namespace RiseOn.Auth.Tests {
 #if UNITY_EDITOR
         [UnityTest] public IEnumerator RealEditorSimulationCreatesToolkitOverlayAndClosesItsResources() {
             var settings = RiseOn.Auth.Editor.AuthSimulationSettings.instance;
-            var oldScenario = settings.scenario; var oldPlatform = settings.platform;
+            var before = UnityEditor.EditorJsonUtility.ToJson(settings);
             try {
-                foreach (var platform in new[] { AuthPlatform.Android, AuthPlatform.IOS }) {
-                    settings.platform = platform; settings.scenario = RiseOn.Auth.Editor.AuthScenario.Success;
+                // The second round starts signed out, as the first one left the device.
+                foreach (var signedOut in new[] { false, true }) {
+                    settings.scenario = RiseOn.Auth.Editor.AuthScenario.Success;
+                    if (!signedOut) settings.SignIn(settings.accounts[0]);
                     RiseOn.Auth.Editor.AuthSimulation.Install();
                     var connect = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask();
                     while (!connect.IsCompleted) yield return null;
-                    Assert.That(AuthSdk.State.Status, Is.EqualTo(AuthStatus.SignedIn));
-                    Assert.That(AuthSdk.State.Platform, Is.EqualTo(platform));
+                    Assert.That(AuthSdk.State.Status, Is.EqualTo(signedOut ? AuthStatus.LocalOnly : AuthStatus.SignedIn));
+                    Assert.That(AuthSdk.State.Platform, Is.EqualTo(RiseOn.Auth.Editor.AuthSimulation.Platform));
+                    if (signedOut) {
+                        var asked = AuthSdk.ConnectAsync().AsTask(); while (!asked.IsCompleted) yield return null;
+                        Assert.That(AuthSdk.State.Self.Id, Is.EqualTo(settings.accounts[0].id));
+                    }
                     var overlay = GameObject.Find("Social simulation dock (Editor only)");
                     Assert.That(overlay, Is.Not.Null); Assert.That(overlay.GetComponent<UnityEngine.UIElements.UIDocument>(), Is.Not.Null);
                     var generation = AuthSdk.State.Generation;
                     RiseOn.Auth.Editor.AuthSimulation.Current.Switch(); Assert.That(AuthSdk.State.Generation, Is.GreaterThan(generation));
-                    RiseOn.Auth.Editor.AuthSimulation.Current.Lose(); Assert.That(AuthSdk.State.Status, Is.EqualTo(AuthStatus.LocalOnly));
+                    settings.SignOut(); Assert.That(AuthSdk.State.Status, Is.EqualTo(AuthStatus.LocalOnly));
                     AuthSdk.Shutdown(); yield return new WaitForSecondsRealtime(.3f);
                     var remaining = GameObject.Find("Social simulation dock (Editor only)");
                     Assert.That(remaining == null || !remaining.GetComponent<UIDocument>().rootVisualElement.Query<Button>().ToList().Exists(button => button.text is "Auth"), Is.True);
                 }
-            } finally { settings.scenario = oldScenario; settings.platform = oldPlatform; }
+            } finally { UnityEditor.EditorJsonUtility.FromJsonOverwrite(before, settings); settings.Store(); }
         }
 #endif
         [UnityTest] public IEnumerator UnsupportedAdapterKeepsBootNotApplicableAndRetriesUnsupported() {

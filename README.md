@@ -9,7 +9,7 @@ Unity developers use `com.riseon.auth` to connect Google Play Games v2 on Androi
 - [Before Google Play Games is set up](#before-google-play-games-is-set-up)
 - [Overview](#overview)
 - [Quick start](#quick-start)
-- [Account management help](#account-management-help)
+- [Changing the account](#changing-the-account)
 - [AI setup and feedback](#ai-setup-and-feedback)
 - [Current integration contract](#current-integration-contract)
 - [Manual startup scaffolds](#manual-startup-scaffolds)
@@ -28,7 +28,7 @@ Unity developers use `com.riseon.auth` to connect Google Play Games v2 on Androi
 | `com.riseon.bootstrap` | Automatic, RiseOn registry | Boot steps and startup order |
 | `com.riseon.debug` | Automatic, RiseOn registry | Developer tools |
 | `com.riseon.core` | Automatic, RiseOn registry | Editor controls and CodeRename |
-| `com.riseon.platform` | Automatic, RiseOn registry | Opens the account help page over the game |
+| `com.riseon.platform` | Automatic, RiseOn registry | Opens the account screen over the game and tells when the player is back |
 | `com.google.play.games` | Automatic, OpenUPM registry | Google Play Games on Android |
 | `com.unity.nuget.newtonsoft-json` | Automatic, Unity registry | CLI action input |
 | `com.unity.modules.uielements` | Automatic, built into Unity | UI Toolkit views |
@@ -57,7 +57,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.auth": "8.0.0"
+    "com.riseon.auth": "9.0.0"
   }
 }
 ```
@@ -129,7 +129,26 @@ Service adapters capture `state.Generation` and await `AuthSdk.ValidateSessionAs
 
 Games use `state.Self.Id`, nullable `DisplayName`, and `LoadPhotoAsync()`. A successful photo may be null. Photos contain managed PNG bytes; games own the Texture2D objects they create. Adapters use `AuthPlayer.FromPlatformId` with a real opaque platform ID and current generation. For a GameKit player other than self, provide a managed loader while retaining the owning GKPlayer through the await and releasing it in finally. The Apple binding has no arbitrary player lookup by ID. Do not dispose vendor singletons or derive player IDs from names, ranks, or game IDs.
 
-In **Editor simulation**, choose Android/iOS and a scenario, then enter Play Mode. Fixtures stay in `Library/RiseOn/AuthSimulation`. The labeled UIDocument uses the Editor theme and order 30000-32767 without an EventSystem. Controls complete pending callbacks, switch/lose accounts, and emit duplicate events. Reset is Editor-only and ends the old session.
+### The simulated device
+
+In Play mode the Editor plays the player's device: Android or iOS, as the active build target is. **Project Settings > RiseOn > Auth > Editor simulation** holds what a player does on it. The values are yours alone and stay in `Library/RiseOn/AuthSimulation`.
+
+| Field | What it does |
+|---|---|
+| Signed in | The account in use, or Nobody. A running game notices a change at once, as after a change in the device's settings |
+| Accounts | The accounts on the device. Rename, remove or add one; removing the account in use signs it out |
+| Next connection | How the next sign-in ends |
+| Overlay order | The order of the simulation controls in the Game view |
+
+While nobody is signed in, the automatic sign-in at startup fails, and `ConnectAsync` signs in with the first account. The stand-ins of `ManageAccountAsync` change the same accounts. The CLI has all of this in `auth.simulation.set`:
+
+```json
+{"accounts":["Simulated player","Second player"],"signedIn":"Second player","nextConnection":"Success"}
+```
+
+Fields left out stay as they are, an empty `signedIn` signs out, and `{}` reports the current values.
+
+The controls in the Game view complete pending callbacks, switch or sign out the account, and send duplicate events. Reset is Editor-only and ends the old session.
 
 Debug's **Show session status** displays status/native errors; **Connect** requests an intentional retry. Debug does not print full identities, photo URLs, or credentials. Resolve ROAU001 through AuthSdk and ROAU002 through AuthPlayer. Native adapter guards may use a local, justified pragma for the relevant diagnostic. The analyzer requires an Auth reference, resolves real symbols/assemblies rather than lookalike names, and leaves unrelated GameKit service APIs alone.
 
@@ -150,15 +169,23 @@ Editor validators in Achievement.Cloud and Leaderboard read `AuthBuild.AllowsNot
 | NotStarted | Auth Boot did not start | Add Auth to the boot plan and check `BootstrapSdk.Report` |
 | PhotoFailed | The photo could not be loaded | Show a placeholder |
 
-## Account management help
+## Changing the account
 
-Call `await AuthSdk.OpenAccountHelpAsync(token)` from a button in the game's settings. It opens Google's page about Play Games accounts, or Apple's page about Game Center, over the game, and completes when the player is back. It works before Auth Boot and before sign-in.
+Call `await AuthSdk.ManageAccountAsync(token)` from a button in the game's settings. It completes when the player is back, and works before Auth Boot and before sign-in.
 
-The result is `Unavailable` when the page could not open; show the player a message. Canceling the token ends only the wait. The page changes nothing by itself: the player may have switched accounts in the system meanwhile, so keep following `AuthSdk.StateChanged`. A Play Games gamer name is not a Google account email.
+| | What opens over the game |
+|---|---|
+| Android | Google's own Play Games settings, where the player picks the sign-in account |
+| Android whose Google Play services lack that screen, or without a Google account | Google's instructions, as a web page |
+| iOS, signed in to Game Center | The player's Game Center profile. Its menu (•••) > Profile Settings leads to the device's Game Center settings, with Sign Out and a way back to the game |
+| iOS, signed out | Apple's instructions, as a web page. `ConnectAsync` is what shows Apple's sign-in |
+| Editor | A stand-in of the active build target's screen, with the accounts of the [simulated device](#the-simulated-device) |
+
+The result is `Unavailable` when nothing could open; show the player a message. Canceling the token ends only the wait. The result does not tell whether the player changed the account, so keep following `AuthSdk.StateChanged`. A Play Games gamer name is not a Google account email.
 
 ## AI setup and feedback
 
-The Core AI service discovers provider `auth` and typed mutation `auth.google.profile-policy.set`. See [the Auth AI contract](Editor/AI/README.md). Collect issues including informational entries, preview an explicit `GoogleDefault` or `Defer` input, preserve the returned plan, then apply through Core with its exact revision. Collect issues again after the terminal result. A valid local plan does not prove remote console registration or device sign-in.
+The Core AI service discovers provider `auth` and typed mutations `auth.google.profile-policy.set` and `auth.simulation.set`. See [the Auth AI contract](Editor/AI/README.md). Collect issues including informational entries, preview an explicit `GoogleDefault` or `Defer` input, preserve the returned plan, then apply through Core with its exact revision. Collect issues again after the terminal result. A valid local plan does not prove remote console registration or device sign-in.
 
 Use Core's returned status and bounded message as operation feedback: `applied` reports an observed change, `noOp` preserves existing bytes, `stalePlan` requires a fresh preview, and `needsInput` requires valid setup. `partialFailure` can carry `changed=true` when a file replacement succeeded before import or Undo failed; inspect locally before retrying. Never substitute a generic success toast or relay raw vendor exceptions, settings XML, app IDs or credentials through AI diagnostics.
 

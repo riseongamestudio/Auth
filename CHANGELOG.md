@@ -1,5 +1,14 @@
 # Changelog
 
+## [9.0.0] - 2026-12-24
+
+- **Breaking:** `AuthSdk.OpenAccountHelpAsync` is now `AuthSdk.ManageAccountAsync`.
+- On Android it opens Google's own Play Games settings over the game, where the player changes the account. It opened Google's instructions before, which now show only on a device without that screen or without a Google account.
+- On iOS it opens the player's Game Center profile over the game, whose menu leads to the device's Game Center settings, with Sign Out in them. Apple's instructions now show only to a player who is signed out.
+- In the Editor, stand-ins of both screens show the accounts of the simulated device.
+- The settings page manages the simulated device's accounts: add, rename, remove, sign in and sign out. A running game notices at once. The CLI action is `auth.simulation.set`.
+- **Breaking:** the simulated device is Android or iOS as the active build target is; its own Platform choice is gone.
+
 ## [8.0.0] - 2026-12-24
 
 - **Breaking:** `AuthSdk.OpenAccountHelpAsync` returns `Result<AuthCode>` and completes when the player is back in the game. `AuthAccountHelpPresentation` is gone.
