@@ -81,11 +81,18 @@ namespace RiseOn.Auth {
         #if UNITY_IOS
         private static UniTaskCompletionSource<bool> settings;
 
-        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void ROAuthOpenSettings(Action<int> opened);
+        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void ROAuthOpenSettings(int gameCenter, Action<int> opened);
 
+        // The player always gets the page or the way to it.
         private static async UniTask<bool> OpenGameCenterAsync() {
+            if (await OpenSettingsAsync(true)) return true;
+            if (await GameCenterGuide.ShowAsync(true) && !await OpenSettingsAsync(false)) await GameCenterGuide.ShowAsync(false);
+            return true;
+        }
+
+        private static async UniTask<bool> OpenSettingsAsync(bool gameCenter) {
             settings = new UniTaskCompletionSource<bool>();
-            var leave = PlatformSdk.LeaveAsync(() => ROAuthOpenSettings(Opened));
+            var leave = PlatformSdk.LeaveAsync(() => ROAuthOpenSettings(gameCenter ? 1 : 0, Opened));
             if (!await settings.Task) return false;
             await leave;
             return true;

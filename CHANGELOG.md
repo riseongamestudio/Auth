@@ -1,5 +1,10 @@
 # Changelog
 
+## [9.3.0] - 2026-12-24
+
+- On iOS 26 and newer, and wherever iOS refuses the link to Settings, `AuthSdk.ManageAccountAsync` shows the way to the Game Center settings in the device's dialog, in the player's language. The game needs no text of its own.
+- With the iOS build target, the Editor shows that dialog too, and its stand-in of the settings opens on the front page.
+
 ## [9.2.0] - 2026-12-24
 
 - On iOS, `AuthSdk.ManageAccountAsync` opens Settings at once: on the Game Center page before iOS 26, on the front page from iOS 26 on. The link of 9.1.0 ended in the list of apps there. The panel of 9.1.0 is gone: it asked for one more tap and showed what those settings show too.

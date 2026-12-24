@@ -57,7 +57,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.auth": "9.2.0"
+    "com.riseon.auth": "9.3.0"
   }
 }
 ```
@@ -178,20 +178,20 @@ Call `await AuthSdk.ManageAccountAsync(token)` from a button in the game's setti
 | Android | Google's own Play Games settings, where the player picks the sign-in account |
 | Android whose Google Play services lack that screen, or without a Google account | Google's instructions, as a web page |
 | Before iOS 26 | Settings > Game Center, where the player signs in or out and changes the nickname, avatar and privacy |
-| iOS 26 and newer | The front page of Settings, where the player taps Game Center |
+| iOS 26 and newer | The device's dialog with the way, Settings › Game Center, in the player's language. Its button opens the front page of Settings |
 | Editor, Android build target | A stand-in of Google's screen, with the accounts of the [simulated device](#the-simulated-device) |
-| Editor, iOS build target | A stand-in of those settings, with the same accounts |
+| Editor, iOS build target | The dialog, then a stand-in of the settings with the same accounts |
 
 iOS has no account screen that opens over a game, and a game cannot sign the player out. Apple documents no link to Settings > Game Center or to the front page of Settings, so the pack uses one that is not documented: `App-prefs:GAMECENTER`, and `App-prefs:` from iOS 26 on, where the longer link ends in the list of apps.
 
 Know this before you put the button in a game for the App Store:
 
 - Apple's [developer agreement](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/) (3.3.1) and [App Review guideline 2.5.1](https://developer.apple.com/app-store/review/guidelines/) allow documented, public APIs only. App Review has rejected apps for links of the `prefs:root=` and `App-Prefs:root=` form. We found no rejection that names the form used here, but it can happen. The link is in the app's code even when the game never calls this method.
-- We tried it on an iPhone with iOS 17.5 and on the iOS 26.5 simulator. Developers report that `App-prefs:` opens the front page on iPhones with iOS 26, and one reports that an iPad with iPadOS 26.4 refuses it. Then the result is `Unavailable`.
+- We tried it on an iPhone with iOS 17.5 and on the iOS 26.5 simulator, not yet on an iPhone with iOS 26. Developers report that `App-prefs:` opens the front page there, and one reports that an iPad with iPadOS 26.4 refuses it. When iOS refuses a link, the player gets the dialog with the way.
 
-So write the way next to the button as well: Settings > Game Center.
+The game needs no text of its own next to the button.
 
-The result is `Unavailable` when nothing could open; show the player a message. Canceling the token ends only the wait. The result does not tell whether the player changed the account, so keep following `AuthSdk.StateChanged`. A Play Games gamer name is not a Google account email.
+The result is `Unavailable` when nothing could open, which leaves Android without a browser; show the player a message. Canceling the token ends only the wait. The result does not tell whether the player changed the account, so keep following `AuthSdk.StateChanged`. A Play Games gamer name is not a Google account email.
 
 ## AI setup and feedback
 

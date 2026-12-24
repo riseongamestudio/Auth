@@ -40,7 +40,7 @@ namespace RiseOn.Auth {
         }
         /// <summary>Lets the player change the account they play with, and completes when they are back in the game. That does not tell whether they changed it.<br/>
         /// Android opens Google's Play Games settings over the game, or Google's instructions on a device that cannot show them.<br/>
-        /// iOS opens Settings, on the Game Center page before iOS 26 and on the front page from iOS 26 on, through a link that Apple does not document; read the README before you ship it.</summary>
+        /// iOS opens Settings > Game Center before iOS 26. From iOS 26 on it shows the way there in the device's dialog, which can open the front page of Settings. The links are not documented by Apple; read the README before you ship them.</summary>
         /// <remarks>Works before Boot and without a sign-in. Canceling the token ends only this wait; the screen stays open.</remarks>
         public static async UniTask<Result<AuthCode>> ManageAccountAsync(CancellationToken token = default) {
             await UniTask.SwitchToMainThread(token);

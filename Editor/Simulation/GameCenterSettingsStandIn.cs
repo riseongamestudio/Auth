@@ -4,10 +4,12 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace RiseOn.Auth.Editor {
-    /// <summary>Settings > Game Center of the device, with the accounts of the simulated device.</summary>
+    /// <summary>Settings of the device, which opens on its front page as from iOS 26 on, with the accounts of the simulated device under Game Center.</summary>
     internal sealed class GameCenterSettingsStandIn : PlatformStandIn {
         protected override Place Position => Place.Full;
         protected override Color Background => Look.IsDark ? Color.black : new Color(.95f, .95f, .97f);
+
+        private bool front = true;
 
         private static AuthSimulationSettings Device => AuthSimulationSettings.instance;
 
@@ -17,11 +19,19 @@ namespace RiseOn.Auth.Editor {
             var back = Button("◀ " + Application.productName, 13, Look.Ink, Color.clear, 44, 0, Close);
             back.style.alignSelf = Align.FlexStart;
             Pad(back, 16, 0);
-            var title = Text("Game Center", 17, Look.Ink, true);
+            var title = Text(front ? "Settings" : "Game Center", 17, Look.Ink, true);
             title.style.unityTextAlign = TextAnchor.MiddleCenter;
             Pad(title, 16, 10);
 
             var view = Column(back, title);
+            if (front) {
+                view.Add(Item("Game Center", Look.Ink, () => {
+                    front = false;
+                    Redraw();
+                }));
+                return view;
+            }
+
             if (Device.SignedIn is { } player) {
                 view.Add(Caption("Nickname"));
                 view.Add(Item(player.name, Look.Ink, null));
