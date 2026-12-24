@@ -2,7 +2,6 @@
 using System.IO;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
-using RiseOn.Platform.Platforms.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -39,17 +38,21 @@ namespace RiseOn.Auth.Editor {
             AuthSdk.editorStopped = AuthSimulationOverlay.Close;
         }
 
-        // False on Android without an account, where Google's screen closes at once and the player gets the web page.
+        // False without an account, where Google's screen closes at once and the player gets the web page.
         private static async UniTask<bool> OpenSignOutScreen() {
-            var android = Platform is AuthPlatform.Android;
-            if (android && AuthSimulationSettings.instance.accounts.Count == 0) return false;
+            if (AuthSimulationSettings.instance.accounts.Count == 0) return false;
             // Batch mode has nobody to close the screen.
             if (Application.isBatchMode) return true;
-            await (android ? (PlatformStandIn) new PlayGamesSettingsStandIn() : new GameCenterSettingsStandIn()).ShowAsync();
+            await new PlayGamesSettingsStandIn().ShowAsync();
             return true;
         }
 
         private static void Stop() { AuthSdk.Shutdown(); AuthSimulationOverlay.Stop(); Current = null; }
-        internal static void Reset() { AuthSdk.Shutdown(); Current = null; Install(); }
+        internal static void Reset() {
+            AuthSdk.Shutdown();
+            PlayerPrefs.DeleteKey(AuthSession.SignedOutKey);
+            Current = null;
+            Install();
+        }
     }
 }

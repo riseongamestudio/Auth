@@ -2,10 +2,10 @@
 
 ## [10.0.0] - 2026-12-25
 
-- **Breaking:** `AuthSdk.ManageAccountAsync` is now `AuthSdk.ShowSignOutAsync`, for the game's Sign Out button.
-- It first shows the way to the sign-out in the device's dialog, in the player's language, the same on Android and iOS. The dialog opens the settings.
-- When iOS refuses the link to Settings, the player still gets the way.
-- With the iOS build target, the stand-in of Settings opens on its front page, as on iOS 26.
+- **Breaking:** `AuthSdk.ManageAccountAsync` is now `AuthSdk.SignOutAsync`, for the game's Sign Out button. It returns the state after the sign-out.
+- iOS signs out of the game at once, without leaving it, and stays signed out after a restart until `ConnectAsync`. The undocumented links to Settings are gone.
+- Android first shows the way to the sign-out in the device's dialog, in the player's language, and then opens Google's Play Games settings.
+- The Editor's stand-in of the Play Games settings follows Google's screens: Sign in account, Change, Sign out, Save.
 
 ## [9.2.0] - 2026-12-24
 

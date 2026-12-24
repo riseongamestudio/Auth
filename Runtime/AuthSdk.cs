@@ -23,7 +23,7 @@ namespace RiseOn.Auth {
         public static event Action<AuthState> StateChanged;
         internal static Func<IAuthPlatform> editorPlatform;
         internal static Func<IAuthPlatform> gameKitPlatform;
-        /// <summary>The Editor's stand-in of the account screen. False when the simulated device would not show it.</summary>
+        /// <summary>The Editor's stand-in of Google's Play Games settings. False when the simulated device would not show them.</summary>
         internal static Func<UniTask<bool>> editorSignOutScreen;
         internal static Action editorStarted;
         internal static Action editorStopped;
@@ -38,13 +38,19 @@ namespace RiseOn.Auth {
             if (await WaitForSession(nameof(ConnectAsync), token) is { } failure) return failure;
             return await Connect(true, token);
         }
-        /// <summary>For the game's Sign Out button. Only the player can sign out, in the device's settings, so this shows the way there in the device's dialog, which opens them, and completes when the player is back in the game.<br/>
-        /// Success does not tell whether they signed out: follow <see cref="StateChanged"/>. There they can pick another account too.<br/>
-        /// The dialog opens Google's Play Games settings over the game on Android and Settings on iOS, through links that Apple does not document; read the README before you ship them.</summary>
-        /// <remarks>Works before Boot. Canceling the token ends only this wait; the screen stays open.</remarks>
-        public static async UniTask<Result<AuthCode>> ShowSignOutAsync(CancellationToken token = default) {
-            await UniTask.SwitchToMainThread(token);
-            return await SignOutPage.OpenAsync(token);
+        /// <summary>For the game's Sign Out button. Before Boot has run it waits for it.<br/>
+        /// iOS signs out at once: the game stops using Game Center, also after a restart, until <see cref="ConnectAsync"/>.<br/>
+        /// Android keeps the sign-in of every game itself, so only the player can end it: the device's dialog shows the way and opens Google's Play Games settings. The call completes when the player is back, with the state read again. Still <see cref="AuthStatus.SignedIn"/> means that they stayed or picked another account.</summary>
+        /// <remarks>Google does not document the link to its settings. Canceling the token ends only this wait; the screen stays open.</remarks>
+        public static async UniTask<Result<AuthState, AuthCode>> SignOutAsync(CancellationToken token = default) {
+            if (await WaitForSession(nameof(SignOutAsync), token) is { } failure) return failure;
+            if (session.SignsOutInGame) session.SignOut();
+            else {
+                var shown = await SignOutPage.OpenAsync(token);
+                if (!shown.IsSuccess) return Result<AuthState, AuthCode>.Failure(shown.Code, shown.Error);
+                if (session != null) await AuthThread.Wait(session.RefreshAsync(), token);
+            }
+            return Result<AuthState, AuthCode>.Success(State, AuthCode.Success);
         }
         // Also the boot step's entry: it must not wait for its own Boot.
         internal static async UniTask<Result<AuthState, AuthCode>> Connect(bool manual, CancellationToken token) {

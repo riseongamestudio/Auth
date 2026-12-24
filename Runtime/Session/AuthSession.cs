@@ -3,12 +3,16 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using RiseOn.Core;
+using UnityEngine;
 
 namespace RiseOn.Auth {
     internal sealed class AuthSession : IDisposable {
         // The platforms promise no answer: GameKit may never call back after the player dismissed its sheet.
         // A manual sign-in gets longer because the player may be typing a password. An answer that comes later still counts.
         internal const int AutomaticLimit = 10000, ManualLimit = 60000, ReadLimit = 10000, PhotoLimit = 30000;
+        // iOS has one Game Center player for the whole device and knows nothing about a sign-in per game: a game is signed in only because it asks. So signing out means that the game stops asking, and remembers it.
+        internal const string SignedOutKey = "RiseOn.Auth.SignedOut";
+        private bool signedOut;
         private readonly Func<int, Task> delay;
         private readonly IAuthPlatform adapter;
         private readonly List<Observer> observers = new();
@@ -22,7 +26,22 @@ namespace RiseOn.Auth {
         internal bool Answered { get; private set; }
         internal AuthSession(IAuthPlatform adapter, long generation = 0, Func<int, Task> delay = null) {
             this.adapter = adapter; this.delay = delay ?? Task.Delay; State = AuthState.Initial(generation);
+            signedOut = SignsOutInGame && PlayerPrefs.HasKey(SignedOutKey);
             adapter.Changed += Changed;
+        }
+        internal bool SignsOutInGame => adapter.Platform is AuthPlatform.IOS;
+        internal void SignOut() {
+            if (disposed) return;
+            signedOut = true;
+            PlayerPrefs.SetInt(SignedOutKey, 1);
+            PlayerPrefs.Save();
+            ++attempt;
+            var completion = pending; pending = null;
+            var state = StaySignedOut(); completion?.TrySetResult(Outcome(state));
+        }
+        private AuthState StaySignedOut() {
+            return Publish(AuthStatus.LocalOnly, null, AuthCode.Canceled, new("SignOut", "The player signed out of this game. ConnectAsync signs in again."),
+                State.Status is AuthStatus.SignedIn ? AuthSdk.NextGeneration(State.Generation) : State.Generation);
         }
         internal IDisposable Observe(Action<AuthState> callback) {
             var observer = new Observer(callback, () => observers.RemoveAll(item => item.Disposed));
@@ -31,6 +50,8 @@ namespace RiseOn.Auth {
         internal Task<Result<AuthState, AuthCode>> Connect(bool manual) {
             if (disposed) return Task.FromResult(Failure(AuthCode.StaleSession, "Connect", Ended));
             if (pending != null) return manual && !pendingManual ? AfterAutomatic(this, pending.Task) : pending.Task;
+            if (signedOut && !manual) return Task.FromResult(Outcome(StaySignedOut()));
+            signedOut = false;
             pendingManual = manual;
             var completion = new TaskCompletionSource<Result<AuthState, AuthCode>>();
             pending = completion;
@@ -69,7 +90,7 @@ namespace RiseOn.Auth {
 
         private void Changed(NativeState native) {
             AuthThread.Post(() => {
-                if (disposed) return;
+                if (disposed || signedOut) return;
                 ++attempt;
                 var completion = pending; pending = null;
                 var state = Apply(native); completion?.TrySetResult(Outcome(state));
@@ -77,7 +98,7 @@ namespace RiseOn.Auth {
         }
         // False when the platform gave no answer. The state then stays as it was.
         internal Task<bool> RefreshAsync() {
-            if (disposed || State.Status is AuthStatus.NotStarted or AuthStatus.Connecting) return Task.FromResult(true);
+            if (disposed || signedOut || State.Status is AuthStatus.NotStarted or AuthStatus.Connecting) return Task.FromResult(true);
             return refreshing ??= Refresh(this);
 
             static async Task<bool> Refresh(AuthSession context) {
@@ -120,6 +141,8 @@ namespace RiseOn.Auth {
             if (native == null) native = new(AuthCode.Configuration, new("NativeState", "The platform returned no player state. Check the platform setup."));
             else if (native.id != null && string.IsNullOrWhiteSpace(native.id)) native = new(AuthCode.Configuration, new("NativeState", "The platform returned a player without an ID. Check the platform setup."));
             var status = adapter is NotSetUpPlatform ? AuthStatus.LocalOnly : native.code is AuthCode.Configuration ? AuthStatus.Failed : native.id != null ? AuthStatus.SignedIn : AuthStatus.LocalOnly;
+            // Only a sign-in that worked ends it, so a canceled one does not bring the sign-in sheet back at the next start.
+            if (status is AuthStatus.SignedIn && SignsOutInGame && PlayerPrefs.HasKey(SignedOutKey)) { PlayerPrefs.DeleteKey(SignedOutKey); PlayerPrefs.Save(); }
             var generation = State.Generation;
             if (State.Self?.Id != native.id || (State.Status is AuthStatus.SignedIn && status is not AuthStatus.SignedIn)) generation = AuthSdk.NextGeneration(generation);
             var player = native.id == null ? null : new AuthPlayer(adapter.Platform, native.id, native.name, generation, native.photo);

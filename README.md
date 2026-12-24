@@ -28,7 +28,7 @@ Unity developers use `com.riseon.auth` to connect Google Play Games v2 on Androi
 | `com.riseon.bootstrap` | Automatic, RiseOn registry | Boot steps and startup order |
 | `com.riseon.debug` | Automatic, RiseOn registry | Developer tools |
 | `com.riseon.core` | Automatic, RiseOn registry | Editor controls and CodeRename |
-| `com.riseon.platform` | Automatic, RiseOn registry | Opens the account screen over the game and tells when the player is back |
+| `com.riseon.platform` | Automatic, RiseOn registry | The dialog and the settings of the Android sign-out |
 | `com.google.play.games` | Automatic, OpenUPM registry | Google Play Games on Android |
 | `com.unity.nuget.newtonsoft-json` | Automatic, Unity registry | CLI action input |
 | `com.unity.modules.uielements` | Automatic, built into Unity | UI Toolkit views |
@@ -140,7 +140,7 @@ In Play mode the Editor plays the player's device: Android or iOS, as the active
 | Next connection | How the next sign-in ends |
 | Overlay order | The order of the simulation controls in the Game view |
 
-While nobody is signed in, the automatic sign-in at startup fails, and `ConnectAsync` signs in with the first account. The stand-ins of `ShowSignOutAsync` change the same accounts. The CLI has all of this in `auth.simulation.set`:
+While nobody is signed in, the automatic sign-in at startup fails, and `ConnectAsync` signs in with the first account. The Android stand-in of `SignOutAsync` changes the same accounts. The CLI has all of this in `auth.simulation.set`:
 
 ```json
 {"accounts":["Simulated player","Second player"],"signedIn":"Second player","nextConnection":"Success"}
@@ -171,24 +171,28 @@ Editor validators in Achievement.Cloud and Leaderboard read `AuthBuild.AllowsNot
 
 ## Signing out
 
-No game can sign the player out of Play Games or Game Center: only the player can, in the device's settings. Call `await AuthSdk.ShowSignOutAsync(token)` from the game's Sign Out button. It shows the way in the device's dialog, in the player's language, and the dialog opens the settings. The game needs no text of its own.
+Call `SignOutAsync` from the game's Sign Out button, and show the button only while someone is signed in.
 
-| | The dialog says | Its button opens |
+```csharp
+var result = await AuthSdk.SignOutAsync(token);
+if (!result.IsSuccess) ShowMessage();                       // nothing could open
+else if (result.Value.Status is AuthStatus.SignedIn) { }    // Android: the player stayed, or picked another account
+```
+
+| | What the player sees | After a restart |
 |---|---|---|
-| Android | Play Games › Sign in account | Google's Play Games settings over the game. There the player picks "Don't sign in" or another account |
-| Android whose Google Play services lack that screen, or without a Google account | The same | Google's instructions, as a web page |
-| Before iOS 26 | Settings › Game Center › Sign Out | Settings > Game Center |
-| iOS 26 and newer | The same | The front page of Settings |
-| Editor | The words of the active build target | A stand-in of those settings, with the accounts of the [simulated device](#the-simulated-device) |
+| iOS | They are signed out of the game at once | The game does not ask Game Center, until the player signs in with `ConnectAsync` |
+| Android | The device's dialog with the way, in their language: Play Games › Sign in account › *the game* › Change › Sign out › Save. It opens Google's Play Games settings over the game | Google keeps the choice |
+| Android whose Google Play services lack that screen, or without a Google account | The same dialog. It opens Google's instructions as a web page | |
+| Editor | As on the platform of the active build target, with a stand-in of Google's settings | As on the device. **Reset simulated session** in the settings forgets the sign-out |
 
-It completes when the player is back or closes the dialog, and works before Auth Boot. Success does not tell whether the player signed out: keep following `AuthSdk.StateChanged`, and show the button only while someone is signed in. `Unavailable` means that nothing could open, which leaves Android without a browser; show the player a message. Canceling the token ends only the wait. A Play Games gamer name is not a Google account email.
+The two differ because the platforms do. iOS has one Game Center player for the whole device and keeps no sign-in per game, so a game that stops asking is signed out, and no other game is touched. Android keeps the sign-in of each game itself, and no game can end it; one that only forgot the player would still be signed in for Google. So the pack always shows the way first, as Google's screens do not explain it. The game needs no text of its own.
 
-Apple documents no link to Settings > Game Center or to the front page of Settings, so the pack uses one that is not documented: `App-prefs:GAMECENTER`, and `App-prefs:` from iOS 26 on, where the longer link ends in the list of apps. When iOS refuses the link, the dialog shows the way once more, without that button.
-
-Know this before you put the button in a game for the App Store:
-
-- Apple's [developer agreement](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/) (3.3.1) and [App Review guideline 2.5.1](https://developer.apple.com/app-store/review/guidelines/) allow documented, public APIs only. App Review has rejected apps for links of the `prefs:root=` and `App-Prefs:root=` form. We found no rejection that names the form used here, but it can happen. The link is in the app's code even when the game never calls this method.
-- We tried it on an iPhone with iOS 17.5 and on the iOS 26.5 simulator, not yet on an iPhone with iOS 26. Developers report that `App-prefs:` opens the front page there, and one reports that an iPad with iPadOS 26.4 refuses it.
+- **Another account on iOS:** signing in again gives the same Game Center player. The player changes it in Settings › Game Center, and the game follows.
+- **The state:** the call completes when the player is back or closes the dialog, with `AuthSdk.State` read again. Keep following `AuthSdk.StateChanged`. After a sign-out on iOS the state is `LocalOnly` with the code `Canceled`.
+- **Failures:** `Unavailable` means that nothing could open, which leaves Android without a browser. Canceling the token ends only the wait.
+- **The name of the game:** the dialog uses the *Product Name*; Play Games lists the game under its name in Play Console, so keep them the same.
+- **The link:** Google does not document the link to its Play Games settings. When it stops working, the player gets the instructions.
 
 ## AI setup and feedback
 
