@@ -24,7 +24,7 @@ namespace RiseOn.Auth {
         internal static Func<IAuthPlatform> editorPlatform;
         internal static Func<IAuthPlatform> gameKitPlatform;
         /// <summary>The Editor's stand-in of the account screen. False when the simulated device would not show it.</summary>
-        internal static Func<UniTask<bool>> editorAccountScreen;
+        internal static Func<UniTask<bool>> editorSignOutScreen;
         internal static Action editorStarted;
         internal static Action editorStopped;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -38,13 +38,13 @@ namespace RiseOn.Auth {
             if (await WaitForSession(nameof(ConnectAsync), token) is { } failure) return failure;
             return await Connect(true, token);
         }
-        /// <summary>Lets the player change the account they play with, and completes when they are back in the game. That does not tell whether they changed it.<br/>
-        /// Android opens Google's Play Games settings over the game, or Google's instructions on a device that cannot show them.<br/>
-        /// iOS opens Settings > Game Center before iOS 26. From iOS 26 on it shows the way there in the device's dialog, which can open the front page of Settings. The links are not documented by Apple; read the README before you ship them.</summary>
-        /// <remarks>Works before Boot and without a sign-in. Canceling the token ends only this wait; the screen stays open.</remarks>
-        public static async UniTask<Result<AuthCode>> ManageAccountAsync(CancellationToken token = default) {
+        /// <summary>For the game's Sign Out button. Only the player can sign out, in the device's settings, so this shows the way there in the device's dialog, which opens them, and completes when the player is back in the game.<br/>
+        /// Success does not tell whether they signed out: follow <see cref="StateChanged"/>. There they can pick another account too.<br/>
+        /// The dialog opens Google's Play Games settings over the game on Android and Settings on iOS, through links that Apple does not document; read the README before you ship them.</summary>
+        /// <remarks>Works before Boot. Canceling the token ends only this wait; the screen stays open.</remarks>
+        public static async UniTask<Result<AuthCode>> ShowSignOutAsync(CancellationToken token = default) {
             await UniTask.SwitchToMainThread(token);
-            return await AccountPage.OpenAsync(token);
+            return await SignOutPage.OpenAsync(token);
         }
         // Also the boot step's entry: it must not wait for its own Boot.
         internal static async UniTask<Result<AuthState, AuthCode>> Connect(bool manual, CancellationToken token) {

@@ -35,18 +35,17 @@ namespace RiseOn.Auth.Editor {
         internal static void Install() {
             AuthSdk.editorPlatform = () => Current = new SimulationPlatform(Platform, AuthSimulationSettings.instance.scenario);
             AuthSdk.editorStarted = AuthSimulationOverlay.Show;
-            AuthSdk.editorAccountScreen = OpenAccountScreen;
+            AuthSdk.editorSignOutScreen = OpenSignOutScreen;
             AuthSdk.editorStopped = AuthSimulationOverlay.Close;
         }
 
         // False on Android without an account, where Google's screen closes at once and the player gets the web page.
-        private static async UniTask<bool> OpenAccountScreen() {
+        private static async UniTask<bool> OpenSignOutScreen() {
             var android = Platform is AuthPlatform.Android;
             if (android && AuthSimulationSettings.instance.accounts.Count == 0) return false;
             // Batch mode has nobody to close the screen.
             if (Application.isBatchMode) return true;
-            if (android) await new PlayGamesSettingsStandIn().ShowAsync();
-            else if (await GameCenterGuide.ShowAsync(true)) await new GameCenterSettingsStandIn().ShowAsync();
+            await (android ? (PlatformStandIn) new PlayGamesSettingsStandIn() : new GameCenterSettingsStandIn()).ShowAsync();
             return true;
         }
 

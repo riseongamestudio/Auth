@@ -6,10 +6,8 @@ using RiseOn.Platform;
 using UnityEngine;
 
 namespace RiseOn.Auth {
-    /// <summary>
-    /// Where the player changes the account they play with: Google's Play Games settings over the game on Android, or Google's instructions on a device that cannot show them, and Settings on iOS.
-    /// </summary>
-    internal static class AccountPage {
+    /// <summary>Where the player signs out: Google's Play Games settings over the game on Android, or Google's instructions on a device that cannot show them, and Settings on iOS. No game can do it for them.</summary>
+    internal static class SignOutPage {
         private const string PlayGamesHelp = "https://support.google.com/googleplay/answer/14754238";
         // Google's screen closes by itself within a second when the device has no Google account, and says nothing about it. A player who is signed in has one, and may simply be quick.
         private const double ClosedByItself = 2;
@@ -27,16 +25,25 @@ namespace RiseOn.Auth {
 
             // Goes on when the caller stops waiting, as the screen stays open.
             static async UniTaskVoid Run(UniTaskCompletionSource<Result<AuthCode>> done) {
-                var result = Result<AuthCode>.Success(AuthCode.Success);
+                Result<AuthCode> result;
                 try {
-                    if (!Application.isPlaying) result = Failure(AuthCode.Unsupported, "The account screen opens in Play mode only.");
-                    else if (!await OpenScreenAsync()) result = PlatformSdk.IsIOS ? Failure(AuthCode.Unavailable, "The Game Center settings did not open.") : await OpenHelpAsync();
+                    result = Application.isPlaying ? await GuideAsync() : Failure(AuthCode.Unsupported, "The sign-out shows in Play mode only.");
+                } catch (PlatformNotSupportedException error) {
+                    result = Failure(AuthCode.Unsupported, error.Message, error);
                 } catch (Exception error) {
-                    result = Failure(AuthCode.Unavailable, "The account screen could not open.", error);
+                    result = Failure(AuthCode.Unavailable, "The sign-out could not show.", error);
                 }
                 if (open == done) open = null;
                 done.TrySetResult(result);
             }
+        }
+
+        private static async UniTask<Result<AuthCode>> GuideAsync() {
+            if (await SignOutGuide.ShowAsync(true) && !await OpenScreenAsync()) {
+                if (!PlatformSdk.IsIOS) return await OpenHelpAsync();
+                await SignOutGuide.ShowAsync(false);
+            }
+            return Result<AuthCode>.Success(AuthCode.Success);
         }
 
         private static async UniTask<Result<AuthCode>> OpenHelpAsync() {
@@ -46,15 +53,15 @@ namespace RiseOn.Auth {
         }
 
         private static Result<AuthCode> Failure(AuthCode code, string message, Exception error = null) =>
-            Result<AuthCode>.Failure(code, new ResultError(nameof(AuthSdk.ManageAccountAsync), message, exception: error));
+            Result<AuthCode>.Failure(code, new ResultError(nameof(AuthSdk.ShowSignOutAsync), message, exception: error));
 
         /// <summary>False when the device could not show its own screen.</summary>
         private static UniTask<bool> OpenScreenAsync() {
-            if (Application.isEditor) return AuthSdk.editorAccountScreen?.Invoke() ?? UniTask.FromResult(false);
+            if (Application.isEditor) return AuthSdk.editorSignOutScreen?.Invoke() ?? UniTask.FromResult(false);
             #if UNITY_ANDROID
             return OpenPlayGamesAsync();
             #elif UNITY_IOS
-            return OpenGameCenterAsync();
+            return OpenSettingsAsync();
             #else
             return UniTask.FromResult(false);
             #endif
@@ -81,18 +88,11 @@ namespace RiseOn.Auth {
         #if UNITY_IOS
         private static UniTaskCompletionSource<bool> settings;
 
-        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void ROAuthOpenSettings(int gameCenter, Action<int> opened);
+        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void ROAuthOpenSettings(Action<int> opened);
 
-        // The player always gets the page or the way to it.
-        private static async UniTask<bool> OpenGameCenterAsync() {
-            if (await OpenSettingsAsync(true)) return true;
-            if (await GameCenterGuide.ShowAsync(true) && !await OpenSettingsAsync(false)) await GameCenterGuide.ShowAsync(false);
-            return true;
-        }
-
-        private static async UniTask<bool> OpenSettingsAsync(bool gameCenter) {
+        private static async UniTask<bool> OpenSettingsAsync() {
             settings = new UniTaskCompletionSource<bool>();
-            var leave = PlatformSdk.LeaveAsync(() => ROAuthOpenSettings(gameCenter ? 1 : 0, Opened));
+            var leave = PlatformSdk.LeaveAsync(() => ROAuthOpenSettings(Opened));
             if (!await settings.Task) return false;
             await leave;
             return true;

@@ -9,7 +9,7 @@ Unity developers use `com.riseon.auth` to connect Google Play Games v2 on Androi
 - [Before Google Play Games is set up](#before-google-play-games-is-set-up)
 - [Overview](#overview)
 - [Quick start](#quick-start)
-- [Changing the account](#changing-the-account)
+- [Signing out](#signing-out)
 - [AI setup and feedback](#ai-setup-and-feedback)
 - [Current integration contract](#current-integration-contract)
 - [Manual startup scaffolds](#manual-startup-scaffolds)
@@ -57,7 +57,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.auth": "9.3.0"
+    "com.riseon.auth": "10.0.0"
   }
 }
 ```
@@ -140,7 +140,7 @@ In Play mode the Editor plays the player's device: Android or iOS, as the active
 | Next connection | How the next sign-in ends |
 | Overlay order | The order of the simulation controls in the Game view |
 
-While nobody is signed in, the automatic sign-in at startup fails, and `ConnectAsync` signs in with the first account. The Android stand-in of `ManageAccountAsync` changes the same accounts. The CLI has all of this in `auth.simulation.set`:
+While nobody is signed in, the automatic sign-in at startup fails, and `ConnectAsync` signs in with the first account. The stand-ins of `ShowSignOutAsync` change the same accounts. The CLI has all of this in `auth.simulation.set`:
 
 ```json
 {"accounts":["Simulated player","Second player"],"signedIn":"Second player","nextConnection":"Success"}
@@ -169,29 +169,26 @@ Editor validators in Achievement.Cloud and Leaderboard read `AuthBuild.AllowsNot
 | NotStarted | Auth Boot did not start | Add Auth to the boot plan and check `BootstrapSdk.Report` |
 | PhotoFailed | The photo could not be loaded | Show a placeholder |
 
-## Changing the account
+## Signing out
 
-Call `await AuthSdk.ManageAccountAsync(token)` from a button in the game's settings. It completes when the player is back, and works before Auth Boot and before sign-in.
+No game can sign the player out of Play Games or Game Center: only the player can, in the device's settings. Call `await AuthSdk.ShowSignOutAsync(token)` from the game's Sign Out button. It shows the way in the device's dialog, in the player's language, and the dialog opens the settings. The game needs no text of its own.
 
-| | What opens |
-|---|---|
-| Android | Google's own Play Games settings, where the player picks the sign-in account |
-| Android whose Google Play services lack that screen, or without a Google account | Google's instructions, as a web page |
-| Before iOS 26 | Settings > Game Center, where the player signs in or out and changes the nickname, avatar and privacy |
-| iOS 26 and newer | The device's dialog with the way, Settings › Game Center, in the player's language. Its button opens the front page of Settings |
-| Editor, Android build target | A stand-in of Google's screen, with the accounts of the [simulated device](#the-simulated-device) |
-| Editor, iOS build target | The dialog, then a stand-in of the settings with the same accounts |
+| | The dialog says | Its button opens |
+|---|---|---|
+| Android | Play Games › Sign in account | Google's Play Games settings over the game. There the player picks "Don't sign in" or another account |
+| Android whose Google Play services lack that screen, or without a Google account | The same | Google's instructions, as a web page |
+| Before iOS 26 | Settings › Game Center › Sign Out | Settings > Game Center |
+| iOS 26 and newer | The same | The front page of Settings |
+| Editor | The words of the active build target | A stand-in of those settings, with the accounts of the [simulated device](#the-simulated-device) |
 
-iOS has no account screen that opens over a game, and a game cannot sign the player out. Apple documents no link to Settings > Game Center or to the front page of Settings, so the pack uses one that is not documented: `App-prefs:GAMECENTER`, and `App-prefs:` from iOS 26 on, where the longer link ends in the list of apps.
+It completes when the player is back or closes the dialog, and works before Auth Boot. Success does not tell whether the player signed out: keep following `AuthSdk.StateChanged`, and show the button only while someone is signed in. `Unavailable` means that nothing could open, which leaves Android without a browser; show the player a message. Canceling the token ends only the wait. A Play Games gamer name is not a Google account email.
+
+Apple documents no link to Settings > Game Center or to the front page of Settings, so the pack uses one that is not documented: `App-prefs:GAMECENTER`, and `App-prefs:` from iOS 26 on, where the longer link ends in the list of apps. When iOS refuses the link, the dialog shows the way once more, without that button.
 
 Know this before you put the button in a game for the App Store:
 
 - Apple's [developer agreement](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/) (3.3.1) and [App Review guideline 2.5.1](https://developer.apple.com/app-store/review/guidelines/) allow documented, public APIs only. App Review has rejected apps for links of the `prefs:root=` and `App-Prefs:root=` form. We found no rejection that names the form used here, but it can happen. The link is in the app's code even when the game never calls this method.
-- We tried it on an iPhone with iOS 17.5 and on the iOS 26.5 simulator, not yet on an iPhone with iOS 26. Developers report that `App-prefs:` opens the front page there, and one reports that an iPad with iPadOS 26.4 refuses it. When iOS refuses a link, the player gets the dialog with the way.
-
-The game needs no text of its own next to the button.
-
-The result is `Unavailable` when nothing could open, which leaves Android without a browser; show the player a message. Canceling the token ends only the wait. The result does not tell whether the player changed the account, so keep following `AuthSdk.StateChanged`. A Play Games gamer name is not a Google account email.
+- We tried it on an iPhone with iOS 17.5 and on the iOS 26.5 simulator, not yet on an iPhone with iOS 26. Developers report that `App-prefs:` opens the front page there, and one reports that an iPad with iPadOS 26.4 refuses it.
 
 ## AI setup and feedback
 
