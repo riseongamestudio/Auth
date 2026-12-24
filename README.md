@@ -57,7 +57,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.auth": "9.0.0"
+    "com.riseon.auth": "9.0.1"
   }
 }
 ```
@@ -140,7 +140,7 @@ In Play mode the Editor plays the player's device: Android or iOS, as the active
 | Next connection | How the next sign-in ends |
 | Overlay order | The order of the simulation controls in the Game view |
 
-While nobody is signed in, the automatic sign-in at startup fails, and `ConnectAsync` signs in with the first account. The stand-ins of `ManageAccountAsync` change the same accounts. The CLI has all of this in `auth.simulation.set`:
+While nobody is signed in, the automatic sign-in at startup fails, and `ConnectAsync` signs in with the first account. The Android stand-in of `ManageAccountAsync` changes the same accounts. The CLI has all of this in `auth.simulation.set`:
 
 ```json
 {"accounts":["Simulated player","Second player"],"signedIn":"Second player","nextConnection":"Success"}
@@ -177,9 +177,11 @@ Call `await AuthSdk.ManageAccountAsync(token)` from a button in the game's setti
 |---|---|
 | Android | Google's own Play Games settings, where the player picks the sign-in account |
 | Android whose Google Play services lack that screen, or without a Google account | Google's instructions, as a web page |
-| iOS, signed in to Game Center | The player's Game Center profile. Its menu (•••) > Profile Settings leads to the device's Game Center settings, with Sign Out and a way back to the game |
-| iOS, signed out | Apple's instructions, as a web page. `ConnectAsync` is what shows Apple's sign-in |
-| Editor | A stand-in of the active build target's screen, with the accounts of the [simulated device](#the-simulated-device) |
+| iOS 26 and newer | Apple's instructions, as a web page: the player signs out in Settings > Game Center. The Game Center profile that games can open there has no Sign Out |
+| Older iOS, signed in to Game Center | The player's Game Center profile. Its menu (•••) > Profile Settings leads to the device's Game Center settings, with Sign Out and a way back to the game |
+| Older iOS, signed out | Apple's instructions, as a web page. `ConnectAsync` is what shows Apple's sign-in |
+| Editor, Android build target | A stand-in of Google's screen, with the accounts of the [simulated device](#the-simulated-device) |
+| Editor, iOS build target | Apple's instructions, as on iOS 26. Change the account on the [settings page](#the-simulated-device) |
 
 The result is `Unavailable` when nothing could open; show the player a message. Canceling the token ends only the wait. The result does not tell whether the player changed the account, so keep following `AuthSdk.StateChanged`. A Play Games gamer name is not a Google account email.
 

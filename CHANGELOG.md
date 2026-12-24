@@ -1,5 +1,10 @@
 # Changelog
 
+## [9.0.1] - 2026-12-24
+
+- Fixed: from iOS 26, `AuthSdk.ManageAccountAsync` opened a Game Center profile without Sign Out, so the player could not change the account from there. It now opens Apple's instructions. Older iOS still opens the profile, whose menu leads to Sign Out.
+- With the iOS build target, the Editor opens the same instructions. Change the account of the simulated device on the settings page.
+
 ## [9.0.0] - 2026-12-24
 
 - **Breaking:** `AuthSdk.OpenAccountHelpAsync` is now `AuthSdk.ManageAccountAsync`.

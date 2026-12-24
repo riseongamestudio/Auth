@@ -16,7 +16,12 @@ static void ROAuthWatchProfile(id point, BOOL opened, int checksLeft, void (*clo
 }
 
 // Calls back with 1 when the player closed their Game Center profile, or with 0 when it did not open: signed out, or Game Center is restricted.
+// From iOS 26 the profile has no way to the settings or to Sign Out, so it is not opened there.
 extern "C" void ROAuthOpenProfile(void (*closed)(int)) {
+    if (@available(iOS 26.0, *)) {
+        closed(0);
+        return;
+    }
     id player = [NSClassFromString(@"GKLocalPlayer") localPlayer];
     id point = [NSClassFromString(@"GKAccessPoint") shared];
     if (point == nil || ![player isAuthenticated]) {

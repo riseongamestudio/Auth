@@ -38,14 +38,12 @@ namespace RiseOn.Auth.Editor {
             AuthSdk.editorStopped = AuthSimulationOverlay.Close;
         }
 
-        // False where the device shows nothing: Google's screen closes at once without an account, and Apple's needs a signed-in player.
+        // False where the player gets the web page: on iOS 26 and newer, and on Android without an account, where Google's screen closes at once.
         private static async UniTask<bool> OpenAccountSettings() {
-            var device  = AuthSimulationSettings.instance;
-            var android = Platform is AuthPlatform.Android;
-            if (android ? device.accounts.Count == 0 : device.SignedIn == null) return false;
+            if (Platform is not AuthPlatform.Android || AuthSimulationSettings.instance.accounts.Count == 0) return false;
             // Batch mode has nobody to close the screen.
             if (Application.isBatchMode) return true;
-            await (android ? new PlayGamesSettingsStandIn().ShowAsync() : new GameCenterStandIn().ShowAsync());
+            await new PlayGamesSettingsStandIn().ShowAsync();
             return true;
         }
 
