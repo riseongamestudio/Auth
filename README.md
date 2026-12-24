@@ -28,6 +28,7 @@ Unity developers use `com.riseon.auth` to connect Google Play Games v2 on Androi
 | `com.riseon.bootstrap` | Automatic, RiseOn registry | Boot steps and startup order |
 | `com.riseon.debug` | Automatic, RiseOn registry | Developer tools |
 | `com.riseon.core` | Automatic, RiseOn registry | Editor controls and CodeRename |
+| `com.riseon.platform` | Automatic, RiseOn registry | Opens the account help page over the game |
 | `com.google.play.games` | Automatic, OpenUPM registry | Google Play Games on Android |
 | `com.unity.nuget.newtonsoft-json` | Automatic, Unity registry | CLI action input |
 | `com.unity.modules.uielements` | Automatic, built into Unity | UI Toolkit views |
@@ -56,7 +57,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.auth": "7.0.1"
+    "com.riseon.auth": "8.0.0"
   }
 }
 ```
@@ -151,13 +152,9 @@ Editor validators in Achievement.Cloud and Leaderboard read `AuthBuild.AllowsNot
 
 ## Account management help
 
-Call `await AuthSdk.OpenAccountHelpAsync(token)` from an explicit game settings action. It works before Auth Boot or sign-in and returns `Result<AuthAccountHelpPresentation, AuthCode>`. Android opens Google's official per-game Play Games account instructions using a browser-owned Custom Tab; iOS presents Apple's official Game Center instructions using `SFSafariViewController`. A supported system-browser fallback returns `SystemBrowser`; an accepted overlay returns `Overlay`. The page and account selection remain under platform control.
+Call `await AuthSdk.OpenAccountHelpAsync(token)` from a button in the game's settings. It opens Google's page about Play Games accounts, or Apple's page about Game Center, over the game, and completes when the player is back. It works before Auth Boot and before sign-in.
 
-Completion acknowledges overlay dispatch or a successful native system-browser open, without waiting for dismissal or proving an account change. Cancellation before dispatch opens nothing; cancellation afterwards ends only that caller's wait. Both throw `OperationCanceledException`. An existing iOS presentation reports Unavailable. Editor and unsupported platforms return Unsupported. The Android library includes its browser queries and the iOS postprocessor weak-links SafariServices; preserve their native files and importer metadata on upgrade.
-
-The iOS system-browser fallback reports `SystemBrowser` only after UIKit confirms the URL opened. A rejected open or missing native plugin returns Unavailable. Browser acceptance does not prove that the page loaded. An inactive iOS app returns Unavailable without presenting over a background game.
-
-Show the returned error as feedback if dispatch fails. On return, keep following `AuthSdk.StateChanged` and validate the actual native session before dependent service operations. A Play Games gamer name is not a Google account email. This API does not choose a principal, sign out, transfer cloud ownership or migrate progress.
+The result is `Unavailable` when the page could not open; show the player a message. Canceling the token ends only the wait. The page changes nothing by itself: the player may have switched accounts in the system meanwhile, so keep following `AuthSdk.StateChanged`. A Play Games gamer name is not a Google account email.
 
 ## AI setup and feedback
 

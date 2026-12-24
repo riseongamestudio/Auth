@@ -5,7 +5,8 @@
     "UniTask",
     "RiseOn.Bootstrap",
     "RiseOn.Core",
-    "Google.Play.Games"
+    "Google.Play.Games",
+    "RiseOn.Platform"
   ],
   "includePlatforms": [],
   "defineConstraints": [

@@ -36,11 +36,11 @@ namespace RiseOn.Auth {
             if (await WaitForSession(nameof(ConnectAsync), token) is { } failure) return failure;
             return await Connect(true, token);
         }
-        /// <summary>Opens the platform's official account-management instructions. Completion acknowledges overlay dispatch or a successful system-browser open, not that a page loaded or the account changed.</summary>
-        /// <remarks>Does not require Boot or sign in. Cancellation after dispatch cancels only the waiter; it does not close the browser.</remarks>
-        public static async UniTask<Result<AuthAccountHelpPresentation, AuthCode>> OpenAccountHelpAsync(CancellationToken token = default) {
+        /// <summary>Shows the platform's own instructions for changing the account, over the game, and completes when the player is back. That does not tell whether they changed it.</summary>
+        /// <remarks>Works before Boot and without a sign-in. Canceling the token ends only this wait; the page stays open.</remarks>
+        public static async UniTask<Result<AuthCode>> OpenAccountHelpAsync(CancellationToken token = default) {
             await UniTask.SwitchToMainThread(token);
-            return await AccountHelp.OpenAsync(AccountHelpNative.Platform, token, AccountHelpNative.OpenAsync);
+            return await AccountHelp.OpenAsync(token);
         }
         // Also the boot step's entry: it must not wait for its own Boot.
         internal static async UniTask<Result<AuthState, AuthCode>> Connect(bool manual, CancellationToken token) {

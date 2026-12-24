@@ -1,5 +1,10 @@
 # Changelog
 
+## [8.0.0] - 2026-12-24
+
+- **Breaking:** `AuthSdk.OpenAccountHelpAsync` returns `Result<AuthCode>` and completes when the player is back in the game. `AuthAccountHelpPresentation` is gone.
+- The help page also opens in the Editor. It returned `Unsupported` before.
+
 ## [7.0.1] - 2026-12-23
 
 - Fixed: on iOS, `AuthSdk.OpenAccountHelpAsync` failed while another native popup was open. The help page now opens on top of it.

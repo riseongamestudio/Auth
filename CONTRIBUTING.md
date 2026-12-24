@@ -1,12 +1,12 @@
 # Creating and contributing RiseOn packages
 
-Authors and reviewers follow revision 1 of the [UPM contribution rules](https://github.com/riseongamestudio/upm/blob/422b91cb6ffd30371ef12b862f6ba5b99ddd7e7a/CONTRIBUTING.md), [code standard](https://github.com/riseongamestudio/upm/blob/422b91cb6ffd30371ef12b862f6ba5b99ddd7e7a/docs/standards/code.md), [Editor UI standard](https://github.com/riseongamestudio/upm/blob/422b91cb6ffd30371ef12b862f6ba5b99ddd7e7a/docs/standards/editor-ui.md), [documentation standard](https://github.com/riseongamestudio/upm/blob/422b91cb6ffd30371ef12b862f6ba5b99ddd7e7a/docs/standards/documentation.md), and [release runbook](https://github.com/riseongamestudio/upm/blob/422b91cb6ffd30371ef12b862f6ba5b99ddd7e7a/docs/standards/release.md).
+Authors and reviewers follow revision 1 of the [UPM contribution rules](https://github.com/riseongamestudio/upm/blob/535f3869b14363da010ac6d194025efe83ba8766/CONTRIBUTING.md), [code standard](https://github.com/riseongamestudio/upm/blob/535f3869b14363da010ac6d194025efe83ba8766/docs/standards/code.md), [Editor UI standard](https://github.com/riseongamestudio/upm/blob/535f3869b14363da010ac6d194025efe83ba8766/docs/standards/editor-ui.md), [documentation standard](https://github.com/riseongamestudio/upm/blob/535f3869b14363da010ac6d194025efe83ba8766/docs/standards/documentation.md), and [release runbook](https://github.com/riseongamestudio/upm/blob/535f3869b14363da010ac6d194025efe83ba8766/docs/standards/release.md).
 
 Use PascalCase constants, lowerCamelCase private/internal fields, short American English comments, and C# BOM/CRLF without a final newline. Public extension points need a real caller. Review SDK failure paths and reject fallbacks that hide errors. Breaking API/data changes require migration instructions and a major version; compatible API additions are minor, and bug/documentation/byte corrections are patch. UI changes use Core with interaction/capture evidence. Lint does not prove UX or native runtime behavior.
 
 ## Preparation
 
-Install Git, Python 3.11+, Unity Hub, Unity 6000.7.0f1 with Android/iOS modules, and a valid Unity license. The Odin profile requires a licensed SDK. Publishers need repository/Actions access; registry maintainers approve source ownership before indexing. Consult the [access guide](https://github.com/riseongamestudio/upm/blob/422b91cb6ffd30371ef12b862f6ba5b99ddd7e7a/docs/access.md) for missing access, modules, or licenses.
+Install Git, Python 3.11+, Unity Hub, Unity 6000.7.0f1 with Android/iOS modules, and a valid Unity license. The Odin profile requires a licensed SDK. Publishers need repository/Actions access; registry maintainers approve source ownership before indexing. Consult the [access guide](https://github.com/riseongamestudio/upm/blob/535f3869b14363da010ac6d194025efe83ba8766/docs/access.md) for missing access, modules, or licenses.
 
 Use a read-only PackageTemplate clone with full history so init can read exact SHA blobs. Run commands from that clone and choose a new empty destination outside it. Init does not convert a placeholder clone in place.
 
@@ -58,7 +58,7 @@ Tooling/configuration files excluded from package exports include CONTRIBUTING.m
 
 ## Sandbox and precommit checks
 
-Follow the [public sandbox recipe](https://github.com/riseongamestudio/upm/blob/422b91cb6ffd30371ef12b862f6ba5b99ddd7e7a/docs/sandbox.md), with a fresh output outside the repository and a finite timeout:
+Follow the [public sandbox recipe](https://github.com/riseongamestudio/upm/blob/535f3869b14363da010ac6d194025efe83ba8766/docs/sandbox.md), with a fresh output outside the repository and a finite timeout:
 
 ```powershell
 $checks = Join-Path ([IO.Path]::GetTempPath()) ('riseon-check-' + [guid]::NewGuid())

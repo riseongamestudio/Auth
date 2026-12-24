@@ -73,10 +73,8 @@ namespace UnityEngine {
     }
 }
 namespace RiseOn.Core {
-    // The real one needs Application.focusChanged.
+    // The real one needs the Editor's play-mode reset.
     internal static class PlannedLeave {
-        internal static void Next() { }
         internal static System.IDisposable Begin() => new System.IO.MemoryStream();
-        internal static System.Threading.Tasks.Task<T> During<T>(System.Threading.Tasks.Task<T> screen) => screen;
     }
 }

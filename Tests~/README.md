@@ -3,7 +3,7 @@
 Run these checks outside Unity. AndroidAdapter compiles the package's AndroidAuth/AuthSession against modeled JNI/Unity/vendor interfaces: vendor cache retains A while native authentication can disappear or switch to B. AndroidBridge compiles AuthBridge.java against modeled Task/PlayGames interfaces. These checks do not certify device accounts or native service availability.
 
 ```powershell
-# AndroidAdapter and AccountHelp read Core from ../Core, or pass -p:RiseOnCore=<Core package folder>.
+# AndroidAdapter reads Core from ../Core, or pass -p:RiseOnCore=<Core package folder>.
 dotnet run --project Tests~/AndroidAdapter/AndroidAdapterChecks.csproj -c Release
 python -I Tests~/AndroidBridge/run.py '<Unity AndroidPlayer/OpenJDK>' '<private output directory>'
 ```
@@ -15,15 +15,3 @@ The state/build table covers absent setup, the exact vendor-default manifest byt
 With .NET SDK 9.0.321, run `dotnet run --project Tests~/ActionContracts/ActionContractChecks.csproj -c Release -- <Auth> <Friend> <Leaderboard>`. Roslyn checks shared action names across source and documentation; mutation checks insert defects in new files to verify rejection. Update AuthActions and documentation together.
 
 Profile-policy checks cover absent/false/true metadata, invalid and duplicate rejection, preserved APP_ID and XML, explicit default removal, defer writes, stale UI/file snapshots, and modeled Undo/redo. A NotAuthenticated bridge result never proves the account has no player profile.
-
-
-Account-management coordinator checks run without Unity in each conditional adapter profile:
-
-```powershell
-dotnet run --project Tests~/AccountHelp/AccountHelpChecks.csproj -c Release
-dotnet run --project Tests~/AccountHelp/AccountHelpChecks.csproj -c Release -p:TestPlatform=UNITY_ANDROID
-dotnet run --project Tests~/AccountHelp/AccountHelpChecks.csproj -c Release -p:TestPlatform=UNITY_IOS
-python -I Tests~/AccountHelpBridge/run.py '<Unity AndroidPlayer/OpenJDK>' '<private output directory>'
-```
-
-These modeled checks verify dispatch, conditional adapters, fallback and waiter cancellation; they do not launch a browser or certify Unity JNI, iOS linkage, actual page rendering or an account change. On Windows, keep Apple packages out of the test project. Real iOS import/link/runtime verification requires the existing macOS lane.
