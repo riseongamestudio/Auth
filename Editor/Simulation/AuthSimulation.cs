@@ -45,7 +45,7 @@ namespace RiseOn.Auth.Editor {
             if (android && AuthSimulationSettings.instance.accounts.Count == 0) return false;
             // Batch mode has nobody to close the screen.
             if (Application.isBatchMode) return true;
-            await (android ? (PlatformStandIn) new PlayGamesSettingsStandIn() : new AccountPanelStandIn()).ShowAsync();
+            await (android ? (PlatformStandIn) new PlayGamesSettingsStandIn() : new GameCenterSettingsStandIn()).ShowAsync();
             return true;
         }
 

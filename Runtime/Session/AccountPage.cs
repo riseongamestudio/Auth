@@ -7,8 +7,7 @@ using UnityEngine;
 
 namespace RiseOn.Auth {
     /// <summary>
-    /// Where the player changes the account they play with, over the game: Google's Play Games settings on Android, or Google's instructions on a device that cannot show them.<br/>
-    /// iOS has no such screen for games, so there it is a panel of this pack with the player, their Game Center profile, and the device's Game Center settings.
+    /// Where the player changes the account they play with: Google's Play Games settings over the game on Android, or Google's instructions on a device that cannot show them, and Settings on iOS.
     /// </summary>
     internal static class AccountPage {
         private const string PlayGamesHelp = "https://support.google.com/googleplay/answer/14754238";
@@ -31,7 +30,7 @@ namespace RiseOn.Auth {
                 var result = Result<AuthCode>.Success(AuthCode.Success);
                 try {
                     if (!Application.isPlaying) result = Failure(AuthCode.Unsupported, "The account screen opens in Play mode only.");
-                    else if (!await OpenScreenAsync()) result = PlatformSdk.IsIOS ? Failure(AuthCode.Unavailable, "There was no screen to show the account panel on.") : await OpenHelpAsync();
+                    else if (!await OpenScreenAsync()) result = PlatformSdk.IsIOS ? Failure(AuthCode.Unavailable, "The Game Center settings did not open.") : await OpenHelpAsync();
                 } catch (Exception error) {
                     result = Failure(AuthCode.Unavailable, "The account screen could not open.", error);
                 }
@@ -80,20 +79,20 @@ namespace RiseOn.Auth {
         #endif
 
         #if UNITY_IOS
-        private static UniTaskCompletionSource<bool> panel;
+        private static UniTaskCompletionSource<bool> settings;
 
-        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void ROAuthShowAccount([System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPUTF8Str)] string words, Action<int> closed);
+        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void ROAuthOpenSettings(Action<int> opened);
 
         private static async UniTask<bool> OpenGameCenterAsync() {
-            // The way to the device's settings and back is part of the same visit.
-            using var leave = PlannedLeave.Begin();
-            panel = new UniTaskCompletionSource<bool>();
-            ROAuthShowAccount(GameCenterWords.Table, Closed);
-            return await panel.Task;
+            settings = new UniTaskCompletionSource<bool>();
+            var leave = PlatformSdk.LeaveAsync(() => ROAuthOpenSettings(Opened));
+            if (!await settings.Task) return false;
+            await leave;
+            return true;
         }
 
         [AOT.MonoPInvokeCallback(typeof(Action<int>))]
-        private static void Closed(int shown) { panel.TrySetResult(shown != 0); }
+        private static void Opened(int opened) { settings.TrySetResult(opened != 0); }
         #endif
 
         // Static state outlives a play session when the Editor skips the domain reload.

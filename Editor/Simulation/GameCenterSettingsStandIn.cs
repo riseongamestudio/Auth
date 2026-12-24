@@ -14,8 +14,7 @@ namespace RiseOn.Auth.Editor {
         protected override void Back() { Close(); }
 
         protected override VisualElement Draw() {
-            var words = GameCenterWords.English;
-            var back  = Button("◀ " + Application.productName, 13, Look.Ink, Color.clear, 44, 0, Close);
+            var back = Button("◀ " + Application.productName, 13, Look.Ink, Color.clear, 44, 0, Close);
             back.style.alignSelf = Align.FlexStart;
             Pad(back, 16, 0);
             var title = Text("Game Center", 17, Look.Ink, true);
@@ -24,16 +23,16 @@ namespace RiseOn.Auth.Editor {
 
             var view = Column(back, title);
             if (Device.SignedIn is { } player) {
-                view.Add(Caption(words[3]));
+                view.Add(Caption("Nickname"));
                 view.Add(Item(player.name, Look.Ink, null));
-                view.Add(Item(words[6], Look.Warning, () => {
+                view.Add(Item("Sign Out", Look.Warning, () => {
                     Device.SignOut();
                     Redraw();
                 }, TextAnchor.MiddleCenter));
                 return view;
             }
 
-            view.Add(Caption(words[7]));
+            view.Add(Caption("Sign in"));
             var accounts = new ScrollView();
             foreach (var account in Device.accounts) accounts.Add(Item(account.name, Look.Accent, () => SignIn(account)));
             accounts.Add(Item("Use another account", Look.Accent, () => SignIn(Device.Add())));
