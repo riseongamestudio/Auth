@@ -5,7 +5,7 @@ namespace RiseOn.Auth {
     internal sealed class AuthSettings : ScriptableObject {
         internal const string ResourceName = "RiseOnAuthSettings";
 
-        [SerializeField, Tooltip("Off: a new player starts as a guest, and the game leaves Game Center and Play Games alone until they sign in. From then on the game signs them in at every start, until they sign out. Apple and Google advise to keep this on.")]
+        [SerializeField, Tooltip("Off: a new player starts as a guest, and the game leaves Game Center and Play Games alone until they sign in. From then on the game signs them in at every start, until they sign out.")]
         internal bool signInNewPlayers = true;
 
         private static AuthSettings current;
