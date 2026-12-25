@@ -1,5 +1,9 @@
 # Changelog
 
+## [11.0.1] - 2026-12-25
+
+- Android: signing in later in the game works when Play Games did not start with it. The screen this needs was missing from builds.
+
 ## [11.0.0] - 2026-12-25
 
 - **Breaking:** `AuthSdk.ConnectAsync` is now `AuthSdk.SignInAsync`, the counterpart of `SignOutAsync`.
