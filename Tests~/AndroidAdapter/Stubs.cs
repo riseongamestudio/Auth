@@ -30,6 +30,13 @@ namespace UnityEngine {
     public class Object { public static void Destroy(Object value) { } }
     public class Texture2D : Object { public byte[] EncodeToPNG() { return new byte[] { 1, 2 }; } }
     public static class Debug { public static void LogException(Exception value) { throw new InvalidOperationException("Unexpected log", value); } }
+    public static class PlayerPrefs {
+        private static readonly System.Collections.Generic.HashSet<string> keys = new();
+        public static bool HasKey(string key) => keys.Contains(key);
+        public static void SetInt(string key, int value) { keys.Add(key); }
+        public static void DeleteKey(string key) { keys.Remove(key); }
+        public static void Save() { }
+    }
     public class AndroidJavaObject : IDisposable {
         public T GetStatic<T>(string name) where T : new() { return new(); }
         public void Dispose() { }
