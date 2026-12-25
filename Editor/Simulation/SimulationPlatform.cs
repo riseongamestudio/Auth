@@ -15,6 +15,7 @@ namespace RiseOn.Auth.Editor {
         internal bool Manual { get; private set; }
         public AuthPlatform Platform { get; }
         public event Action<NativeState> Changed;
+        public bool? Choice { get => SignInChoice.Last; set => SignInChoice.Last = value; }
 
         private static AuthSimulationSettings Device => AuthSimulationSettings.instance;
 

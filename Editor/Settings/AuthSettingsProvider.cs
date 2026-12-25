@@ -16,6 +16,7 @@ namespace RiseOn.Auth.Editor {
         private string manifestSnapshot;
         private bool policyValid;
         private AuthProfileCreation profilePolicy;
+        private readonly SettingsTree tree = new();
         private bool active;
         private long generation;
         internal AuthSettingsProvider() : base(Path, SettingsScope.Project) { label = "Auth"; }
@@ -29,6 +30,7 @@ namespace RiseOn.Auth.Editor {
         public override void OnDeactivate() {
             EditorApplication.projectChanged -= Refresh; Undo.undoRedoPerformed -= Refresh;
             EditorUserBuildSettings.activeBuildTargetChanged -= Refresh;
+            tree.Dispose();
             active = false; ++generation; root = null; manifestSnapshot = null; policyValid = false;
         }
         private void Refresh() {
@@ -48,6 +50,12 @@ namespace RiseOn.Auth.Editor {
             using var page = SettingsPage.Begin();
             SettingsIssue.Draw(issues);
             RiseOn.Bootstrap.Editor.BootSettingsNavigation.DrawLink(AuthSdk.Boot);
+            var settings = Find();
+            if (!settings && HelpBoxUtility.Draw("A new player is signed in when the game starts. Create settings to let them start as a guest.", MessageType.Info, new GUIContent("Create settings"))) settings = LoadOrCreate();
+            if (settings) {
+                tree.Begin(settings).Children[nameof(AuthSettings.signInNewPlayers)].Draw();
+                tree.End();
+            }
             using (var section = Section.Foldout("Auth.Platform", "Platform setup", "Use the vendor's own project settings.")) {
                 if (section.Open) {
                     EditorGUILayout.HelpBox("AuthSdk.Boot uses the platform sign-in flow. Google default permits automatic profile creation; Defer suppresses that prompt. Neither choice forces interactive sign-in on every launch. Checking setup preserves the manifest.", MessageType.Info);
@@ -101,6 +109,9 @@ namespace RiseOn.Auth.Editor {
             }
         }
 
+        internal static AuthSettings Find() => SettingsAssetUtility.Find<AuthSettings>(AuthSettings.ResourceName);
+        internal static AuthSettings LoadOrCreate() => SettingsAssetUtility.LoadOrCreate<AuthSettings>(AuthSettings.ResourceName);
+
         private void Choose(AuthProfileCreation policy, string snapshot, long epoch) {
             try {
                 if (!active || !policyValid || snapshot == null || snapshot != manifestSnapshot || epoch != generation)
@@ -110,6 +121,10 @@ namespace RiseOn.Auth.Editor {
             catch (Exception error) { UnityEngine.Debug.LogException(error); }
             finally { if (active) Refresh(); }
         }
+    }
 
+    [CustomEditor(typeof(AuthSettings))]
+    internal sealed class AuthSettingsInspector : SettingsAssetInspector {
+        protected override string PagePath => AuthSettingsProvider.Path;
     }
 }

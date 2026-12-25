@@ -27,7 +27,7 @@ namespace RiseOn.Auth.Tests {
             var boot = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask(); fake.Complete(false);
             while (!boot.IsCompleted) yield return null;
             Assert.That(boot.Result.Outcome, Is.EqualTo(BootOutcome.Degraded)); Assert.That(boot.Result.AllowsDependents, Is.True);
-            var retry = AuthSdk.ConnectAsync().AsTask(); fake.Complete(true); while (!retry.IsCompleted) yield return null;
+            var retry = AuthSdk.SignInAsync().AsTask(); fake.Complete(true); while (!retry.IsCompleted) yield return null;
             var old = AuthSdk.State.Self;
             Assert.That(seen, Is.EqualTo(new[] { AuthStatus.NotStarted, AuthStatus.Connecting, AuthStatus.LocalOnly, AuthStatus.Connecting, AuthStatus.SignedIn }));
             AuthSdk.Shutdown(); var fresh = new Fake(); AuthSdk.editorPlatform = () => fresh;
@@ -57,7 +57,7 @@ namespace RiseOn.Auth.Tests {
         [UnityTest] public IEnumerator ManualConnectBeforeBootWaitsForBootWithoutCreatingNativeAdapter() {
             var created = false; AuthSdk.editorPlatform = () => { created = true; return new Fake(); };
             using var cancellation = new CancellationTokenSource();
-            var connect = AuthSdk.ConnectAsync(cancellation.Token).AsTask(); yield return null;
+            var connect = AuthSdk.SignInAsync(cancellation.Token).AsTask(); yield return null;
             Assert.That(connect.IsCompleted, Is.False); Assert.That(created, Is.False);
             cancellation.Cancel(); while (!connect.IsCompleted) yield return null;
             Assert.That(connect.Exception?.GetBaseException(), Is.InstanceOf<System.OperationCanceledException>()); Assert.That(created, Is.False);
@@ -93,7 +93,7 @@ namespace RiseOn.Auth.Tests {
                     Assert.That(AuthSdk.State.Status, Is.EqualTo(signedOut ? AuthStatus.LocalOnly : AuthStatus.SignedIn));
                     Assert.That(AuthSdk.State.Platform, Is.EqualTo(RiseOn.Auth.Editor.AuthSimulation.Platform));
                     if (signedOut) {
-                        var asked = AuthSdk.ConnectAsync().AsTask(); while (!asked.IsCompleted) yield return null;
+                        var asked = AuthSdk.SignInAsync().AsTask(); while (!asked.IsCompleted) yield return null;
                         Assert.That(AuthSdk.State.Self.Id, Is.EqualTo(settings.accounts[0].id));
                     }
                     var overlay = GameObject.Find("Social simulation dock (Editor only)");
@@ -113,7 +113,7 @@ namespace RiseOn.Auth.Tests {
             for (var attempt = 0; attempt < 2; attempt++) {
                 var boot = AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask(); while (!boot.IsCompleted) yield return null;
                 Assert.That(boot.Result.Outcome, Is.EqualTo(BootOutcome.NotApplicable));
-                var retry = AuthSdk.ConnectAsync().AsTask(); while (!retry.IsCompleted) yield return null;
+                var retry = AuthSdk.SignInAsync().AsTask(); while (!retry.IsCompleted) yield return null;
                 Assert.That(retry.Result.Code, Is.EqualTo(AuthCode.Unsupported));
                 Assert.That(AuthSdk.State.Platform, Is.EqualTo(AuthPlatform.Unsupported));
             }
@@ -155,6 +155,7 @@ namespace RiseOn.Auth.Tests {
             internal int connects;
             public AuthPlatform Platform => AuthPlatform.Android;
             public event Action<NativeState> Changed { add {} remove {} }
+            public bool? Choice { get; set; }
             public void Connect(bool manual, Action<NativeState> callback) { ++connects; pending = callback; }
             internal void Complete(bool signedIn) { native = signedIn ? new("test-self") : new(AuthCode.Canceled, new("Connect", "test cancellation")); pending(native); }
             internal void Fail(NativeState state) { native = state; pending(native); }

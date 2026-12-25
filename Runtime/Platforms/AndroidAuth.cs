@@ -12,6 +12,16 @@ namespace RiseOn.Auth {
         private NativeState last = new();
         public AuthPlatform Platform => AuthPlatform.Android;
         public event Action<NativeState> Changed { add { } remove { } }
+        public bool? Choice {
+            get => WithBridge((bridge, activity) => bridge.CallStatic<int>("choice", activity)) switch { 0 => false, 1 => true, _ => null };
+            set => WithBridge((bridge, activity) => { bridge.CallStatic("setChoice", activity, value is true); return true; });
+        }
+        private static T WithBridge<T>(Func<AndroidJavaClass, AndroidJavaObject, T> call) {
+            using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+            using var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
+            using var bridge = new AndroidJavaClass("com.riseon.auth.AuthBridge");
+            return call(bridge, activity);
+        }
         public void Connect(bool manual, Action<NativeState> completed) {
             var settings = PlayGamesSettings.LoadInstance();
             if (settings == null || string.IsNullOrWhiteSpace(settings.AppId)) {
@@ -21,7 +31,7 @@ namespace RiseOn.Auth {
             using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
             using var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
             using var bridge = new AndroidJavaClass("com.riseon.auth.AuthBridge");
-            // The native init provider owns auto sign-in; manual retry must bypass the vendor's cached success.
+            // AuthStart owns the automatic sign-in; manual retry must bypass the vendor's cached success.
             bridge.CallStatic("connect", activity, manual, new StateCallback("Connect", value => Complete(this, completed, value)));
 
             static void Complete(AndroidAuth context, Action<NativeState> completed, NativeState value) {

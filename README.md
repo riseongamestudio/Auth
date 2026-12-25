@@ -9,7 +9,7 @@ Unity developers use `com.riseon.auth` to connect Google Play Games v2 on Androi
 - [Before Google Play Games is set up](#before-google-play-games-is-set-up)
 - [Overview](#overview)
 - [Quick start](#quick-start)
-- [Signing out](#signing-out)
+- [Sign in, sign out, switch account](#sign-in-sign-out-switch-account)
 - [AI setup and feedback](#ai-setup-and-feedback)
 - [Current integration contract](#current-integration-contract)
 - [Manual startup scaffolds](#manual-startup-scaffolds)
@@ -28,7 +28,7 @@ Unity developers use `com.riseon.auth` to connect Google Play Games v2 on Androi
 | `com.riseon.bootstrap` | Automatic, RiseOn registry | Boot steps and startup order |
 | `com.riseon.debug` | Automatic, RiseOn registry | Developer tools |
 | `com.riseon.core` | Automatic, RiseOn registry | Editor controls and CodeRename |
-| `com.riseon.platform` | Automatic, RiseOn registry | The dialog and the settings of the Android sign-out |
+| `com.riseon.platform` | Automatic, RiseOn registry | The dialog that shows the way to the account settings, and the return from them |
 | `com.google.play.games` | Automatic, OpenUPM registry | Google Play Games on Android |
 | `com.unity.nuget.newtonsoft-json` | Automatic, Unity registry | CLI action input |
 | `com.unity.modules.uielements` | Automatic, built into Unity | UI Toolkit views |
@@ -57,7 +57,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.auth": "10.0.0"
+    "com.riseon.auth": "11.0.0"
   }
 }
 ```
@@ -87,13 +87,13 @@ Every call returns a `RiseOn.Core.Result<T, AuthCode>`: check `IsSuccess`, then 
 
 Editor simulation shares one UI Toolkit dock across Auth, Friend, and Leaderboard. Only the selected tab accepts control input. **Bring controls forward** raises the dock to order 32767; each pack's Overlay order applies when its tab is selected again. The dock scrolls in narrow windows. **Hide simulation controls** in Auth/Friend and **Close simulated native UI** in Leaderboard close that pack's controls.
 
-Startup runs through `AuthSdk.Boot` before dependent steps. A `ConnectAsync` or `ValidateSessionAsync` call made earlier waits for Boot and then runs; if Boot fails or the platform is unsupported it returns that code. Desktop/WebGL builds pass the platform validator and return Unsupported; Boot returns NotApplicable with a reason, and each pack reports the unsupported platform once during initialization.
+Startup runs through `AuthSdk.Boot` before dependent steps. A `SignInAsync` or `ValidateSessionAsync` call made earlier waits for Boot and then runs; if Boot fails or the platform is unsupported it returns that code. Desktop/WebGL builds pass the platform validator and return Unsupported; Boot returns NotApplicable with a reason, and each pack reports the unsupported platform once during initialization.
 
 Auth consumes native Play Games automatic sign-in results or authenticates Game Center. Android uses GamesSignInClient directly: Boot calls isAuthenticated; a manual retry calls signIn and rereads native authentication/current player. Auth does not restore SignedIn or self photos from the Unity PGS user's cache. Service adapters still guard their operations and must not treat cached vendor C# state as current identity. Sign-in UI belongs to the platform. LocalOnly keeps local play available; incomplete configuration and linkage errors remain Failed.
 
 `AuthSdk.State` is a read-only snapshot that can be read at any time, and `AuthSdk.IsReady` is true once the platform has answered. The static `AuthSdk.StateChanged` event raises each later version on Unity's main thread. Nothing is replayed, so read `State` after subscribing. A session shutdown raises a fresh NotStarted snapshot and keeps subscribers for a later Boot, including Editor simulation reset. Unsubscribe with the owner of the handler. Getters never initialize the SDK.
 
-A game settings button can call `ConnectAsync`. Concurrent callers share one attempt; canceling a waiter cancels only that wait. If the platform does not answer, the automatic attempt ends after 10 seconds and a manual one after 60 seconds with `AuthCode.Unavailable`, and the game continues without sign-in. An answer that arrives later still signs the player in and updates `State`. Players manage sign-in and account changes in the platform.
+A game settings button can call `SignInAsync`. Concurrent callers share one attempt; canceling a waiter cancels only that wait. If the platform does not answer, the automatic attempt ends after 10 seconds and a manual one after 60 seconds with `AuthCode.Unavailable`, and the game continues without sign-in. An answer that arrives later still signs the player in and updates `State`. Players manage sign-in and account changes in the platform.
 
 ## Quick start
 
@@ -115,7 +115,7 @@ public class AuthManager : IDisposable {
         OnStateChanged(AuthSdk.State);
     }
     public async UniTask SignInAsync(CancellationToken token) {
-        var result = await AuthSdk.ConnectAsync(token);
+        var result = await AuthSdk.SignInAsync(token);
         if (!result.IsSuccess) Debug.Log($"{result.Code}: {result.Error.Message}");
     }
     public void Dispose() { AuthSdk.StateChanged -= OnStateChanged; }
@@ -140,7 +140,7 @@ In Play mode the Editor plays the player's device: Android or iOS, as the active
 | Next connection | How the next sign-in ends |
 | Overlay order | The order of the simulation controls in the Game view |
 
-While nobody is signed in, the automatic sign-in at startup fails, and `ConnectAsync` signs in with the first account. The Android stand-in of `SignOutAsync` changes the same accounts. The CLI has all of this in `auth.simulation.set`:
+While nobody is signed in, the automatic sign-in at startup fails, and `SignInAsync` signs in with the first account. The stand-ins of `SwitchAccountAsync` change the same accounts. The CLI has all of this in `auth.simulation.set`:
 
 ```json
 {"accounts":["Simulated player","Second player"],"signedIn":"Second player","nextConnection":"Success"}
@@ -169,30 +169,42 @@ Editor validators in Achievement.Cloud and Leaderboard read `AuthBuild.AllowsNot
 | NotStarted | Auth Boot did not start | Add Auth to the boot plan and check `BootstrapSdk.Report` |
 | PhotoFailed | The photo could not be loaded | Show a placeholder |
 
-## Signing out
+## Sign in, sign out, switch account
 
-Call `SignOutAsync` from the game's Sign Out button, and show the button only while someone is signed in.
+Show **Switch Account** and **Sign Out** while someone is signed in, and **Sign In** otherwise. The game needs no text of its own for the screens behind them.
 
 ```csharp
-var result = await AuthSdk.SignOutAsync(token);
-if (!result.IsSuccess) ShowMessage();                       // nothing could open
-else if (result.Value.Status is AuthStatus.SignedIn) { }    // Android: the player stayed, or picked another account
+await AuthSdk.SignInAsync(token);          // Sign In
+await AuthSdk.SignOutAsync(token);          // Sign Out
+await AuthSdk.SwitchAccountAsync(token);    // Switch Account
 ```
 
-| | What the player sees | After a restart |
+| | iOS | Android |
 |---|---|---|
-| iOS | They are signed out of the game at once | The game does not ask Game Center, until the player signs in with `ConnectAsync` |
-| Android | The device's dialog with the way, in their language: Play Games › Sign in account › *the game* › Change › Sign out › Save. It opens Google's Play Games settings over the game | Google keeps the choice |
-| Android whose Google Play services lack that screen, or without a Google account | The same dialog. It opens Google's instructions as a web page | |
-| Editor | As on the platform of the active build target, with a stand-in of Google's settings | As on the device. **Reset simulated session** in the settings forgets the sign-out |
+| `SignInAsync` | Game Center, with Apple's sheet when needed | Play Games, with Google's sheet when needed |
+| `SignOutAsync` | The game stops using Game Center at once | The game stops using Play Games at once |
+| `SwitchAccountAsync` | The device's dialog with the way, and a button that opens Settings | The device's dialog with the way, and a button that opens Google's Play Games settings over the game |
 
-The two differ because the platforms do. iOS has one Game Center player for the whole device and keeps no sign-in per game, so a game that stops asking is signed out, and no other game is touched. Android keeps the sign-in of each game itself, and no game can end it; one that only forgot the player would still be signed in for Google. So the pack always shows the way first, as Google's screens do not explain it. The game needs no text of its own.
+In the Editor all three work as on the platform of the active build target, with stand-ins of the system's settings.
 
-- **Another account on iOS:** signing in again gives the same Game Center player. The player changes it in Settings › Game Center, and the game follows.
-- **The state:** the call completes when the player is back or closes the dialog, with `AuthSdk.State` read again. Keep following `AuthSdk.StateChanged`. After a sign-out on iOS the state is `LocalOnly` with the code `Canceled`.
-- **Failures:** `Unavailable` means that nothing could open, which leaves Android without a browser. Canceling the token ends only the wait.
-- **The name of the game:** the dialog uses the *Product Name*; Play Games lists the game under its name in Play Console, so keep them the same.
-- **The link:** Google does not document the link to its Play Games settings. When it stops working, the player gets the instructions.
+- **Sign out:** the game stays signed out after a restart, until `SignInAsync` works. That signs in to the same account again. The state is `LocalOnly` with the code `Canceled`. The system itself still has the game signed in; the player ends that where `SwitchAccountAsync` leads.
+- **At the start:** **Project Settings > RiseOn > Auth > Sign In New Players** decides for a player who never signed in or out. On, the default, the game signs them in as Apple and Google expect. Off, they start as a guest and nothing appears until `SignInAsync`. After that the player's own last choice counts: signed in at every start, or left alone after a sign-out.
+  Google advises to keep it on: its docs ask games to [start the SDK at every launch](https://developer.android.com/games/pgs/android/android-signin), so that more players have achievements and rewards. Turn it off when the first launch must stay free of sign-in, for example before an age screen.
+- **No greeting on Android:** Google's SDK signs in and greets the player when it starts, and it starts by itself with the game. The build turns that start off and lets the pack's `AuthStart` [start the SDK](https://developers.google.com/android/reference/com/google/android/gms/games/PlayGamesSdk) instead, which leaves it alone for a player who is not to be signed in. When that player signs in later, the pack starts the SDK first and opens an empty screen for a moment: the SDK learns the game's screen only from screens that open after it, and would otherwise report the first sign-in as canceled. A game that calls the Play Games plugin itself starts it again, so use the RiseOn packs, or check `AuthSdk.State` first.
+- **Switch account:** the call completes when the player is back, with `AuthSdk.State` read again. A game they had signed out of signs in. Closing the dialog changes nothing. `Unavailable` means that nothing could open, which leaves Android without a browser.
+- **All games on iOS:** the device has one Game Center account, so switching it changes the account of the other games too.
+- **Canceling the token** ends only the wait.
+
+How near the button gets:
+
+| Device | Opens |
+|---|---|
+| iOS before 26 | Settings › Game Center |
+| iOS 26 and later | Settings. No link reaches Game Center there, so the dialog names the way |
+| Android | The Play Games settings |
+| Android without that screen, or without a Google account | Google's instructions as a web page |
+
+Apple and Google do not document these links. When one stops working, iOS opens the game's own page in Settings and Android the instructions. Play Games lists the game under its name in Play Console and the dialog uses the *Product Name*, so keep them the same.
 
 ## AI setup and feedback
 

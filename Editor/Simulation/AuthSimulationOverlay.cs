@@ -26,7 +26,7 @@ namespace RiseOn.Auth.Editor {
                 root.style.opacity = 0;
                 root.Add(new Label("AUTH SIMULATION · Editor only"));
                 context.state = new Label(); context.state.style.whiteSpace = WhiteSpace.Normal; root.Add(context.state);
-                Add(root, "Connect / retry", async () => { await AuthSdk.ConnectAsync(); });
+                Add(root, "Connect / retry", async () => { await AuthSdk.SignInAsync(); });
                 Add(root, "Complete pending: success", () => AuthSimulation.Current?.Complete(AuthScenario.Success));
                 Add(root, "Complete pending: cancel", () => AuthSimulation.Current?.Complete(AuthScenario.Canceled));
                 Add(root, "Switch simulated account", () => AuthSimulation.Current?.Switch());

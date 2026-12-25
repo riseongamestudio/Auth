@@ -89,6 +89,7 @@ namespace RiseOn.Auth.Editor {
             var backend = new AuthSetupBackend();
             var actions = new List<ICoreAction>();
             ProviderRegistry.Register<AuthProfilePolicyInput>(new AuthProfilePolicyAction(backend), actions);
+            AuthSettingsAction.Register(actions);
             AuthSimulationAction.Register(actions);
             ProviderRegistry.Register(new AuthAiProvider(backend), actions.ToArray());
         }

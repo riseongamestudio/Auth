@@ -17,6 +17,7 @@ namespace RiseOn.Auth {
         private NativeState last = new();
         public AuthPlatform Platform => AuthPlatform.IOS;
         public event Action<NativeState> Changed;
+        public bool? Choice { get => SignInChoice.Last; set => SignInChoice.Last = value; }
         public void Connect(bool manual, Action<NativeState> completed) {
             if (!listening) {
                 GKLocalPlayer.AuthenticateUpdate += Updated;

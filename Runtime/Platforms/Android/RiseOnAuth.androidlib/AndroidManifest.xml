@@ -1,1 +1,9 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.riseon.auth" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.riseon.auth">
+    <application>
+        <activity
+            android:name="com.riseon.auth.AuthActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@android:style/Theme.NoDisplay" />
+    </application>
+</manifest>

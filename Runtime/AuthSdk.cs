@@ -23,8 +23,8 @@ namespace RiseOn.Auth {
         public static event Action<AuthState> StateChanged;
         internal static Func<IAuthPlatform> editorPlatform;
         internal static Func<IAuthPlatform> gameKitPlatform;
-        /// <summary>The Editor's stand-in of Google's Play Games settings. False when the simulated device would not show them.</summary>
-        internal static Func<UniTask<bool>> editorSignOutScreen;
+        /// <summary>The Editor's stand-in of the system's account settings. False when the simulated device would not show them.</summary>
+        internal static Func<UniTask<bool>> editorAccountScreen;
         internal static Action editorStarted;
         internal static Action editorStopped;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -34,22 +34,27 @@ namespace RiseOn.Auth {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         private static void Capture() { AuthThread.Capture(); }
         /// <summary>Signs the player in, showing the platform's sign-in UI when needed. Before Boot has run it waits for it.</summary>
-        public static async UniTask<Result<AuthState, AuthCode>> ConnectAsync(CancellationToken token = default) {
-            if (await WaitForSession(nameof(ConnectAsync), token) is { } failure) return failure;
+        public static async UniTask<Result<AuthState, AuthCode>> SignInAsync(CancellationToken token = default) {
+            if (await WaitForSession(nameof(SignInAsync), token) is { } failure) return failure;
             return await Connect(true, token);
         }
-        /// <summary>For the game's Sign Out button. Before Boot has run it waits for it.<br/>
-        /// iOS signs out at once: the game stops using Game Center, also after a restart, until <see cref="ConnectAsync"/>.<br/>
-        /// Android keeps the sign-in of every game itself, so only the player can end it: the device's dialog shows the way and opens Google's Play Games settings. The call completes when the player is back, with the state read again. Still <see cref="AuthStatus.SignedIn"/> means that they stayed or picked another account.</summary>
-        /// <remarks>Google does not document the link to its settings. Canceling the token ends only this wait; the screen stays open.</remarks>
+        /// <summary>For the game's Sign Out button. The game stops using Game Center or Play Games at once, also after a restart, until <see cref="SignInAsync"/>, which signs in to the same account.<br/>
+        /// The device itself stays signed in: the player ends that where <see cref="SwitchAccountAsync"/> leads. Before Boot has run it waits for it.</summary>
         public static async UniTask<Result<AuthState, AuthCode>> SignOutAsync(CancellationToken token = default) {
             if (await WaitForSession(nameof(SignOutAsync), token) is { } failure) return failure;
-            if (session.SignsOutInGame) session.SignOut();
-            else {
-                var shown = await SignOutPage.OpenAsync(token);
-                if (!shown.IsSuccess) return Result<AuthState, AuthCode>.Failure(shown.Code, shown.Error);
-                if (session != null) await AuthThread.Wait(session.RefreshAsync(), token);
-            }
+            if (!session.HasAccounts) return await Connect(false, token);
+            session.SignOut();
+            return Result<AuthState, AuthCode>.Success(State, AuthCode.Success);
+        }
+        /// <summary>For the game's Switch Account button. Only the player can change the account, in the settings of the system: the device's dialog shows the way in their language and opens those settings.<br/>
+        /// Completes when the player is back, with the state read again. A game they had signed out of signs in. Closing the dialog changes nothing.</summary>
+        /// <remarks>Apple and Google do not document the links to these settings. Canceling the token ends only this wait; the screen stays open.</remarks>
+        public static async UniTask<Result<AuthState, AuthCode>> SwitchAccountAsync(CancellationToken token = default) {
+            if (await WaitForSession(nameof(SwitchAccountAsync), token) is { } failure) return failure;
+            if (!session.HasAccounts) return await Connect(false, token);
+            var shown = await AccountPage.OpenAsync(token);
+            if (!shown.IsSuccess) return Result<AuthState, AuthCode>.Failure(shown.Code, shown.Error);
+            if (session != null && shown.Code is not AuthCode.Canceled) await AuthThread.Wait(session.Return(), token);
             return Result<AuthState, AuthCode>.Success(State, AuthCode.Success);
         }
         // Also the boot step's entry: it must not wait for its own Boot.

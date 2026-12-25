@@ -99,6 +99,7 @@ namespace RiseOn.Auth.Tests {
             internal int listeners => changed?.GetInvocationList().Length ?? 0;
             public AuthPlatform Platform => AuthPlatform.Android;
             public event Action<NativeState> Changed { add { changed += value; } remove { changed -= value; } }
+            public bool? Choice { get; set; }
             public void Connect(bool manual, Action<NativeState> completed) { ++connects; this.manual = manual; pending = completed; }
             internal void Complete(NativeState value) { state = value; pending(value); }
             internal void Emit(NativeState value) { state = value; changed?.Invoke(value); }

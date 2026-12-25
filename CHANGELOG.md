@@ -1,5 +1,14 @@
 # Changelog
 
+## [11.0.0] - 2026-12-25
+
+- **Breaking:** `AuthSdk.ConnectAsync` is now `AuthSdk.SignInAsync`, the counterpart of `SignOutAsync`.
+- **Breaking:** on Android, `AuthSdk.SignOutAsync` signs out of the game at once and without a dialog, as on iOS. The game leaves Play Games alone, also after a restart, until `SignInAsync`: no sign-in and no greeting.
+- New `AuthSdk.SwitchAccountAsync`: the device's dialog shows the way in the player's language and opens the settings of Game Center or Play Games. It completes with the account the player came back with.
+- New setting **Sign In New Players**, on by default. Off, a new player starts as a guest and the game leaves Game Center and Play Games alone until they sign in. From then on their own choice counts.
+- Android builds start Play Games through the pack's `AuthStart` instead of Google's `PlayGamesInitProvider`.
+- The Editor has stand-ins of both settings.
+
 ## [10.0.0] - 2026-12-25
 
 - **Breaking:** `AuthSdk.ManageAccountAsync` is now `AuthSdk.SignOutAsync`, for the game's Sign Out button. It returns the state after the sign-out.

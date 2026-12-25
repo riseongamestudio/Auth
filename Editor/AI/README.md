@@ -30,6 +30,7 @@ or:
 No policy is inferred or selected by a fix with omitted input. Unknown members,
 integer enum values, null and missing fields are rejected by Core `ActionInput`.
 There are no path, app ID, credential, serialized property or sign-in inputs. The
+`auth.settings.create` creates the settings asset; its field is then set with `core.settings.set`.
 Editor simulation has its own action, `auth.simulation.set`; see the main README. Vendor registration, missing/invalid manifests and iOS setup remain
 external steps. Policy mutation requires configured matching Android IDs, a
 valid existing manifest/policy and API 24+. It does not switch build targets.

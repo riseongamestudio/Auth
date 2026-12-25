@@ -41,7 +41,7 @@ namespace RiseOn.Auth.Tests {
             };
             AuthSdk.StateChanged += subscription;
             var bootCall = boot ? AuthSdk.Boot.ExecuteAsync(null, CancellationToken.None).AsTask() : null;
-            var connectCall = boot ? null : AuthSdk.ConnectAsync().AsTask();
+            var connectCall = boot ? null : AuthSdk.SignInAsync().AsTask();
             if (changed) platform.Emit(new("a")); else platform.Complete(new("a"));
             Assert.That(callbacks, Is.EqualTo(1));
             if (boot) {
@@ -66,6 +66,7 @@ namespace RiseOn.Auth.Tests {
             private NativeState state = new();
             public AuthPlatform Platform => AuthPlatform.Android;
             public event Action<NativeState> Changed { add { changed += value; } remove { changed -= value; } }
+            public bool? Choice { get; set; }
             public void Connect(bool manual, Action<NativeState> completed) { pending = completed; }
             internal void Complete(NativeState value) { state = value; pending(value); }
             internal void Emit(NativeState value) { state = value; changed?.Invoke(value); }

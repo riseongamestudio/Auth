@@ -11,7 +11,7 @@ namespace RiseOn.Auth {
         }
         [DebugAction("Connect")]
         private static async Task<DebugResult> Connect() {
-            var result = await AuthSdk.ConnectAsync();
+            var result = await AuthSdk.SignInAsync();
             return result.IsSuccess ? DebugResult.Success(result.Value.Status.ToString()) : DebugResult.Failed(result.ToString());
         }
     }

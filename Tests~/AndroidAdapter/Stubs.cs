@@ -30,13 +30,6 @@ namespace UnityEngine {
     public class Object { public static void Destroy(Object value) { } }
     public class Texture2D : Object { public byte[] EncodeToPNG() { return new byte[] { 1, 2 }; } }
     public static class Debug { public static void LogException(Exception value) { throw new InvalidOperationException("Unexpected log", value); } }
-    public static class PlayerPrefs {
-        private static readonly System.Collections.Generic.HashSet<string> keys = new();
-        public static bool HasKey(string key) => keys.Contains(key);
-        public static void SetInt(string key, int value) { keys.Add(key); }
-        public static void DeleteKey(string key) { keys.Remove(key); }
-        public static void Save() { }
-    }
     public class AndroidJavaObject : IDisposable {
         public T GetStatic<T>(string name) where T : new() { return new(); }
         public void Dispose() { }
@@ -48,7 +41,10 @@ namespace UnityEngine {
         internal static string photoId;
         internal static readonly List<Action> pending = new();
         public AndroidJavaClass(string name) { }
+        internal static int choice = -1;
+        public T CallStatic<T>(string name, params object[] args) { return (T)(object)choice; }
         public void CallStatic(string name, params object[] args) {
+            if (name is "setChoice") { choice = (bool)args[1] ? 1 : 0; return; }
             var callback = args[^1];
             if (name is "photo") {
                 photoId = (string)args[1];
@@ -83,5 +79,11 @@ namespace RiseOn.Core {
     // The real one needs the Editor's play-mode reset.
     internal static class PlannedLeave {
         internal static System.IDisposable Begin() => new System.IO.MemoryStream();
+    }
+}
+namespace RiseOn.Auth {
+    internal sealed class AuthSettings {
+        internal static readonly AuthSettings Current = new();
+        internal readonly bool signInNewPlayers = true;
     }
 }

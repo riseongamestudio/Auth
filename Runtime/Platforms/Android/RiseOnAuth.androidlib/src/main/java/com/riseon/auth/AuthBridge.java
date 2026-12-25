@@ -1,6 +1,7 @@
 package com.riseon.auth;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import com.google.android.gms.common.api.ApiException;
@@ -9,8 +10,16 @@ import com.google.android.gms.games.PlayGames;
 /** Uses native authentication and player data independently of the Unity plugin's cached user. */
 public final class AuthBridge {
     private static final int SETTINGS_REQUEST = 0x5241;
+    private static final String PREFERENCES = "com.riseon.auth", CHOICE = "signIn";
 
     private AuthBridge() {}
+    /** 1 when the player last signed in to this game, 0 when out of it, -1 before the first one. AuthStart reads it before Unity starts, so it is not one of Unity's own preferences. */
+    public static int choice(Context context) {
+        return context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getInt(CHOICE, -1);
+    }
+    public static void setChoice(Context context, boolean signedIn) {
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putInt(CHOICE, signedIn ? 1 : 0).commit();
+    }
     public interface Callback {
         void complete(String id, String name, String domain, String code, String message);
     }
@@ -18,9 +27,10 @@ public final class AuthBridge {
         void complete(String url, String domain, String code, String message);
     }
     public static void connect(Activity activity, boolean manual, Callback callback) {
-        if (!manual) { refresh(activity, callback); return; }
         activity.runOnUiThread(() -> {
             try {
+                if (!AuthStart.started) { AuthActivity.start(activity, game -> connect(game, manual, callback)); return; }
+                if (!manual) { refresh(activity, callback); return; }
                 PlayGames.getGamesSignInClient(activity).signIn().addOnCompleteListener(task -> {
                     if (task.isCanceled()) { canceled(callback); return; }
                     if (!task.isSuccessful()) { fail(callback, task.getException()); return; }

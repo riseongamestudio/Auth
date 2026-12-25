@@ -6,8 +6,8 @@ using RiseOn.Platform;
 using UnityEngine;
 
 namespace RiseOn.Auth {
-    /// <summary>Where the player signs out on Android: Google's Play Games settings over the game, or Google's instructions on a device that cannot show them.</summary>
-    internal static class SignOutPage {
+    /// <summary>Where the player changes the account: the settings of Game Center, or of Play Games over the game. Google's instructions on an Android device that cannot show its own.</summary>
+    internal static class AccountPage {
         private const string PlayGamesHelp = "https://support.google.com/googleplay/answer/14754238";
         // Google's screen closes by itself within a second when the device has no Google account, and says nothing about it. A player who is signed in has one, and may simply be quick.
         private const double ClosedByItself = 2;
@@ -15,6 +15,7 @@ namespace RiseOn.Auth {
         // A second tap waits for the screen that is already open.
         private static UniTaskCompletionSource<Result<AuthCode>> open;
 
+        /// <summary>Succeeds with <see cref="AuthCode.Canceled"/> when the player closed the dialog without going there.</summary>
         internal static UniTask<Result<AuthCode>> OpenAsync(CancellationToken token) {
             var screen = open;
             if (screen == null) {
@@ -27,11 +28,11 @@ namespace RiseOn.Auth {
             static async UniTaskVoid Run(UniTaskCompletionSource<Result<AuthCode>> done) {
                 Result<AuthCode> result;
                 try {
-                    result = Application.isPlaying ? await GuideAsync() : Failure(AuthCode.Unsupported, "The sign-out shows in Play mode only.");
+                    result = Application.isPlaying ? await GuideAsync() : Failure(AuthCode.Unsupported, "The account settings show in Play mode only.");
                 } catch (PlatformNotSupportedException error) {
                     result = Failure(AuthCode.Unsupported, error.Message, error);
                 } catch (Exception error) {
-                    result = Failure(AuthCode.Unavailable, "The sign-out could not show.", error);
+                    result = Failure(AuthCode.Unavailable, "The account settings could not show.", error);
                 }
                 if (open == done) open = null;
                 done.TrySetResult(result);
@@ -39,7 +40,10 @@ namespace RiseOn.Auth {
         }
 
         private static async UniTask<Result<AuthCode>> GuideAsync() {
-            return await SignOutGuide.ShowAsync() && !await OpenScreenAsync() ? await OpenHelpAsync() : Result<AuthCode>.Success(AuthCode.Success);
+            var ios = AuthSdk.State.Platform is AuthPlatform.IOS;
+            if (!await AccountGuide.ShowAsync(ios)) return Result<AuthCode>.Success(AuthCode.Canceled);
+            // On iOS the dialog has named the way, so there is nothing to add when Settings opens on another page.
+            return await OpenScreenAsync() || ios ? Result<AuthCode>.Success(AuthCode.Success) : await OpenHelpAsync();
         }
 
         private static async UniTask<Result<AuthCode>> OpenHelpAsync() {
@@ -49,13 +53,15 @@ namespace RiseOn.Auth {
         }
 
         private static Result<AuthCode> Failure(AuthCode code, string message, Exception error = null) =>
-            Result<AuthCode>.Failure(code, new ResultError(nameof(AuthSdk.SignOutAsync), message, exception: error));
+            Result<AuthCode>.Failure(code, new ResultError(nameof(AuthSdk.SwitchAccountAsync), message, exception: error));
 
         /// <summary>False when the device could not show its own screen.</summary>
         private static UniTask<bool> OpenScreenAsync() {
-            if (Application.isEditor) return AuthSdk.editorSignOutScreen?.Invoke() ?? UniTask.FromResult(false);
+            if (Application.isEditor) return AuthSdk.editorAccountScreen?.Invoke() ?? UniTask.FromResult(false);
             #if UNITY_ANDROID
             return OpenPlayGamesAsync();
+            #elif UNITY_IOS
+            return OpenSettingsAsync();
             #else
             return UniTask.FromResult(false);
             #endif
@@ -76,6 +82,15 @@ namespace RiseOn.Auth {
                 return false;
             }
             return AuthSdk.State.Status is AuthStatus.SignedIn || Time.realtimeSinceStartupAsDouble - started > ClosedByItself;
+        }
+        #endif
+
+        #if UNITY_IOS
+        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void ROAuthOpenSettings();
+
+        private static async UniTask<bool> OpenSettingsAsync() {
+            await PlatformSdk.LeaveAsync(ROAuthOpenSettings);
+            return true;
         }
         #endif
 
