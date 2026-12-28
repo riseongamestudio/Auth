@@ -72,7 +72,7 @@ namespace RiseOn.Auth.Editor {
                 }
             }
 
-            using (var section = Section.Foldout("Auth.Simulation", "Editor simulation", "Fixtures stay in Library/RiseOn/AuthSimulation and never enter builds.")) {
+            using (var section = Section.Foldout("Auth.Simulation", "Editor simulation", "Fixtures stay in UserSettings/RiseOn/AuthSimulation and never enter builds.")) {
                 if (section.Open) {
                     var fixture = AuthSimulationSettings.instance;
                     DrawAccounts(fixture);

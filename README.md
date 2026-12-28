@@ -57,7 +57,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.auth": "11.0.1"
+    "com.riseon.auth": "11.0.2"
   }
 }
 ```
@@ -131,7 +131,7 @@ Games use `state.Self.Id`, nullable `DisplayName`, and `LoadPhotoAsync()`. A suc
 
 ### The simulated device
 
-In Play mode the Editor plays the player's device: Android or iOS, as the active build target is. **Project Settings > RiseOn > Auth > Editor simulation** holds what a player does on it. The values are yours alone and stay in `Library/RiseOn/AuthSimulation`.
+In Play mode the Editor plays the player's device: Android or iOS, as the active build target is. **Project Settings > RiseOn > Auth > Editor simulation** holds what a player does on it. The values are yours alone and stay in `UserSettings/RiseOn/AuthSimulation`.
 
 | Field | What it does |
 |---|---|

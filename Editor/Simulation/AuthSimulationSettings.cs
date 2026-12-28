@@ -17,7 +17,7 @@ namespace RiseOn.Auth.Editor {
     }
 
     /// <summary>The simulated device: its accounts, and who is signed in. The settings page, the stand-ins and the CLI all change it here, and a running game notices at once.</summary>
-    [FilePath("Library/RiseOn/AuthSimulation/Settings.asset", FilePathAttribute.Location.ProjectFolder)]
+    [FilePath("UserSettings/RiseOn/AuthSimulation/Settings.asset", FilePathAttribute.Location.ProjectFolder)]
     internal sealed class AuthSimulationSettings : ScriptableSingleton<AuthSimulationSettings> {
         internal const int MinOrder = 30000, MaxOrder = 32767;
 

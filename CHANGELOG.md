@@ -1,5 +1,9 @@
 # Changelog
 
+## [11.0.2] - 2026-12-28
+
+- Editor only: the simulated device and account moved from `Library` to `UserSettings/RiseOn`, so deleting `Library` no longer loses it. It starts over once.
+
 ## [11.0.1] - 2026-12-25
 
 - Android: signing in later in the game works when Play Games did not start with it. The screen this needs was missing from builds.
