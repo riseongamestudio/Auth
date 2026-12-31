@@ -8,3 +8,5 @@ Editor scenarios cover success, cancellation, InternalError, no callback, native
 
 See the [main README](../README.md).
 Successful sign-in shows a top greeting based on the captured Play Games animation and Game Center banner. It uses the simulated player name and avatar initial. Account selection and sign-in results are unchanged.
+
+The Android Profile overview follows the device capture: account header, avatar with level, player name and statistics. The deeper account controls and iOS Settings content retain their existing implementation; the supplied iOS profile capture is a different screen.

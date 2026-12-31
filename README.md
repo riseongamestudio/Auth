@@ -139,7 +139,7 @@ In Play mode the Editor plays the player's device: Android or iOS, as the active
 | Accounts | The accounts on the device. Rename, remove or add one; removing the account in use signs it out |
 | Next connection | The simulated result of the next connection; native failures remain developer choices |
 
-While nobody is signed in, automatic sign-in at startup shows nothing and fails. A manual `SignInAsync` opens a Play Games or Game Center sign-in sheet. The player chooses an account or cancels; an empty device offers adding an account. An already signed-in device needs no sheet. Successful automatic or manual sign-in shows the brief Play Games or Game Center greeting at the top, without blocking game input. Batch mode keeps the immediate configured result. The stand-ins of `SwitchAccountAsync` change the same accounts. The CLI has all of this in `auth.simulation.set`:
+While nobody is signed in, automatic sign-in at startup shows nothing and fails. A manual `SignInAsync` opens a Play Games or Game Center sign-in sheet. The player chooses an account or cancels; an empty device offers adding an account. An already signed-in device needs no sheet. Successful automatic or manual sign-in shows the brief Play Games or Game Center greeting at the top, without blocking game input. Batch mode keeps the immediate configured result. The Android `SwitchAccountAsync` stand-in shows the captured Profile overview with the simulated player and account menu. Counts unavailable to Auth are shown as dashes. The account selection and iOS Settings pages change the same accounts. The CLI has all of this in `auth.simulation.set`:
 
 ```json
 {"accounts":["Simulated player","Second player"],"signedIn":"Second player","nextConnection":"Success"}

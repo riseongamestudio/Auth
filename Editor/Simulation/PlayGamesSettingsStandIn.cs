@@ -5,11 +5,12 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace RiseOn.Auth.Editor {
-    /// <summary>Google's Play Games settings, as Google Play services 26 shows them over the game, with the accounts of the simulated device. Only the way to this game's account works.</summary>
+    /// <summary>The captured Play Games profile overview, with the simulated device accounts.</summary>
     internal sealed class PlayGamesSettingsStandIn : PlatformStandIn {
         private bool managing;
 
         protected override Place Position => Place.Full;
+        protected override Color Background => Look.IsDark ? (Color) new Color32(0x20, 0x21, 0x24, 255) : Color.white;
 
         private static AuthSimulationSettings Device => AuthSimulationSettings.instance;
 
@@ -19,26 +20,79 @@ namespace RiseOn.Auth.Editor {
         }
 
         protected override VisualElement Draw() {
-            var bar = Row(IconButton(new StandInIcon(StandInIcon.Mark.Back, 20, Look.Ink), Back), Text(managing ? "Manage sign in" : "Profile overview", 18, Look.Ink));
+            var bar = Row(IconButton(new StandInIcon(StandInIcon.Mark.Back, 20, Look.Ink), Back), Text(managing ? "Manage sign in" : "Profile overview", 15, Look.Ink));
             bar[1].style.marginLeft = 8;
-            Pad(bar, 8, 6);
-            return Column(bar, Line(Look.Rule), managing ? Games() : Overview());
+            Pad(bar, 8, 2);
+            bar.style.backgroundColor = Look.IsDark ? new Color32(0x32, 0x33, 0x37, 255) : new Color32(0xF1, 0xF3, 0xF4, 255);
+            var scroll = new ScrollView();
+            scroll.style.flexGrow = 1;
+            scroll.Add(managing ? Games() : Overview());
+            var page = Column(bar, scroll);
+            page.style.flexGrow = 1;
+            return page;
         }
 
         private VisualElement Overview() {
-            var name = Text(Device.SignedIn?.name ?? "Not signed in", 24, Look.Ink);
-            Pad(name, 20, 28);
+            var ink = Look.IsDark ? (Color) Color.white : new Color32(0x20, 0x21, 0x24, 255);
+            var muted = Look.IsDark ? new Color32(0xBD, 0xC1, 0xC6, 255) : new Color32(0x5F, 0x63, 0x68, 255);
+            var account = Device.SignedIn;
+            var header = Button("", 0, Color.clear, Color.clear, 56, 0, () => Choose().Forget());
+            header.style.flexDirection = FlexDirection.Row;
+            header.style.justifyContent = Justify.SpaceBetween;
+            Pad(header, 16, 0);
+            header.Add(Text(account?.name ?? "Not signed in", 14, ink));
+            var down = new StandInIcon(StandInIcon.Mark.Down, 18, muted);
+            header.Add(down);
+            var avatar = AuthPlayerAvatar.Create(account?.name ?? "", 96);
+            avatar.style.alignSelf = Align.Center;
+            avatar.style.marginTop = 24;
+            var level = Text("1", 20, ink);
+            level.style.position = UnityEngine.UIElements.Position.Absolute;
+            level.style.width = level.style.height = 32;
+            level.style.bottom = -16;
+            level.style.left = 32;
+            level.style.backgroundColor = new Color32(0x59, 0xD9, 0x81, 255);
+            level.style.unityTextAlign = TextAnchor.MiddleCenter;
+            Round(level, 16, 16);
+            Border(level, 2, Background);
+            avatar.Add(level);
+            var name = Text(account?.name ?? "Not signed in", 24, ink, true);
+            name.style.unityTextAlign = TextAnchor.MiddleCenter;
+            name.style.marginTop = 30;
+            var counts = Row(Statistic("Games"), Statistic("Achievements"));
+            counts.style.marginTop = 10;
+            var profile = Column(header, Line(Look.IsDark ? Background : Look.Rule), avatar, name, counts);
+            profile.style.backgroundColor = Look.IsDark ? new Color32(0x2C, 0x2D, 0x31, 255) : new Color32(0xF1, 0xF3, 0xF4, 255);
+            profile.style.marginLeft = profile.style.marginRight = 16;
+            profile.style.marginTop = 16;
+            profile.style.paddingBottom = 24;
+            Round(profile, 32, 32);
+            profile.style.overflow = Overflow.Hidden;
             var title = Text("Privacy and settings", 14, Look.Accent);
             Pad(title, 20, 14);
             var entry = Button("", 0, Color.clear, Color.clear, 64, 0, () => Show(true));
-            entry.style.alignItems              = Align.FlexStart;
-            entry.style.justifyContent          = Justify.Center;
-            entry.style.unityFontStyleAndWeight = FontStyle.Normal;
-            entry.style.letterSpacing           = 0;
-            entry.Add(Text("Sign in account", 17, Look.Ink));
-            entry.Add(Text("Default account for games", 14, Look.Muted));
+            entry.style.alignItems = Align.FlexStart;
+            entry.style.justifyContent = Justify.Center;
+            entry.Add(Text("Sign in account", 17, ink));
+            entry.Add(Text("Default account for games", 14, muted));
             Pad(entry, 20, 8);
-            return Column(name, Line(Look.Rule), title, entry);
+            return Column(profile, title, entry);
+
+            VisualElement Statistic(string label) {
+                var count = Text("—", 16, ink);
+                var caption = Text(label, 14, muted);
+                count.style.unityTextAlign = caption.style.unityTextAlign = TextAnchor.MiddleCenter;
+                caption.style.marginTop = 8;
+                var item = Column(count, caption);
+                item.style.flexBasis = 0;
+                item.style.flexGrow = 1;
+                return item;
+            }
+
+            async UniTaskVoid Choose() {
+                await new PlayGamesAccountStandIn().ShowAsync();
+                Redraw();
+            }
         }
 
         private VisualElement Games() {

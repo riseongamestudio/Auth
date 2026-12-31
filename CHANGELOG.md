@@ -2,6 +2,8 @@
 
 ## [12.0.0] - 2026-12-31
 
+- Editor: redraw the Android Profile overview from the device capture, with the simulated player and account menu. Account decisions remain unchanged.
+
 - Manual sign-in on a signed-out simulated device waits for the player to choose an account, add one, or cancel in a Play Games or Game Center stand-in. Automatic sign-in never asks for an account, and batch mode keeps immediate results. Successful automatic and manual sign-in show the platform greeting at the top, based on device captures.
 - Developer controls now live on the Auth settings page and in Debug. Settings and `auth.simulation.set` can answer a waiting sign-in, replay the last account event, and reset the session.
 - **Breaking:** the internal shared simulation panel, its theme, the Editor lifecycle hooks, and the former layer simulation input have been removed. Update Friend and Leaderboard together with Auth; custom editor consumers must use Platform stand-ins for player screens or their own settings page for developer controls. No runtime game API changes are required.
