@@ -75,7 +75,7 @@ namespace RiseOn.Auth.Editor {
             profile.style.paddingBottom = 24;
             Round(profile, 32, 32);
             profile.style.overflow = Overflow.Hidden;
-            var title = Text("Privacy and settings", 14, Look.Accent);
+            var title = Text("Privacy and settings", 14, Look.PlayGames);
             Pad(title, 20, 14);
             var entry = Button("", 0, Color.clear, Color.clear, 64, 0, () => Show(true));
             entry.style.alignItems = Align.FlexStart;
@@ -105,12 +105,12 @@ namespace RiseOn.Auth.Editor {
         }
 
         private VisualElement Games() {
-            var title = Text("Change the account by game", 14, Look.Accent);
+            var title = Text("Change the account by game", 14, Look.PlayGames);
             Pad(title, 20, 14);
             var game = Column(Text(Application.productName, 17, Look.Ink), Text(Device.SignedIn?.name ?? "Signed out", 14, Look.Muted));
             game.style.flexGrow   = 1;
             game.style.flexShrink = 1;
-            var row = Row(game, Button("Change", 15, Look.Accent, Color.clear, 48, 24, () => Choose().Forget()));
+            var row = Row(game, Button("Change", 15, Look.PlayGames, Color.clear, 48, 24, () => Choose().Forget()));
             Pad(row, 20, 8);
             return Column(title, row);
 
@@ -142,7 +142,7 @@ namespace RiseOn.Auth.Editor {
             var modes = new ScrollView();
             foreach (var account in Device.accounts) modes.Add(Mode(account.name, account));
             modes.Add(Mode("Sign out", null));
-            var buttons = Row(Button("Cancel", 15, Look.Accent, Color.clear, 48, 24, Close), Button("Save", 15, Look.Accent, Color.clear, 48, 24, Save));
+            var buttons = Row(Button("Cancel", 15, Look.PlayGames, Color.clear, 48, 24, Close), Button("Save", 15, Look.PlayGames, Color.clear, 48, 24, Save));
             buttons.style.justifyContent = Justify.FlexEnd;
             Pad(buttons, 16, 8);
             return Column(title, modes, buttons);
@@ -156,7 +156,7 @@ namespace RiseOn.Auth.Editor {
                 dot.style.width       = dot.style.height = 20;
                 dot.style.marginRight = 16;
                 Round(dot, 10, 10);
-                Border(dot, picked == account ? 6 : 2, picked == account ? Look.Accent : Look.Muted);
+                Border(dot, picked == account ? 6 : 2, picked == account ? Look.PlayGames : Look.Muted);
                 mode.style.flexDirection = FlexDirection.Row;
                 mode.style.alignItems    = Align.Center;
                 mode.Add(dot);

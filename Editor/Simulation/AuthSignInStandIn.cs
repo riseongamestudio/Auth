@@ -37,7 +37,7 @@ namespace RiseOn.Auth.Editor {
             return Column(bar, Line(Look.Rule), message, accounts, game);
 
             VisualElement Account(string name, System.Action clicked) {
-                var button = Button(name, 17, Look.Accent, Color.clear, 52, 0, clicked);
+                var button = Button(name, 17, Look.IsIOS ? Look.Accent : Look.PlayGames, Color.clear, 52, 0, clicked);
                 button.style.unityTextAlign = TextAnchor.MiddleLeft;
                 button.style.unityFontStyleAndWeight = FontStyle.Normal;
                 button.style.letterSpacing = 0;
