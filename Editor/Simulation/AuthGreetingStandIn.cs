@@ -1,4 +1,6 @@
-﻿using Cysharp.Threading.Tasks;
+﻿using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using RiseOn.Platform.Platforms.Editor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -6,7 +8,9 @@ using UnityEngine.UIElements;
 namespace RiseOn.Auth.Editor {
     internal sealed class AuthGreetingStandIn : PlatformStandIn {
         private readonly string player;
+        private readonly CancellationTokenSource lifetime = new();
         private int phase;
+        private bool finished;
 
         internal AuthGreetingStandIn(string player) { this.player = player; }
 
@@ -17,20 +21,29 @@ namespace RiseOn.Auth.Editor {
 
         internal async UniTask PresentAsync() {
             var closed = ShowAsync();
-            if (!Look.IsIOS) {
-                await UniTask.Delay(200, ignoreTimeScale: true);
-                phase = 1;
-                Redraw();
-                await UniTask.Delay(350, ignoreTimeScale: true);
-                phase = 2;
-                Redraw();
+            try {
+                if (!Look.IsIOS) {
+                    await UniTask.Delay(200, ignoreTimeScale: true, cancellationToken: lifetime.Token);
+                    phase = 1;
+                    Redraw();
+                    await UniTask.Delay(350, ignoreTimeScale: true, cancellationToken: lifetime.Token);
+                    phase = 2;
+                    Redraw();
+                }
+                await UniTask.Delay(2500, ignoreTimeScale: true, cancellationToken: lifetime.Token);
+                Close();
+                await closed.AttachExternalCancellation(lifetime.Token);
+            } catch (OperationCanceledException) when (lifetime.IsCancellationRequested) {
+            } finally {
+                finished = true;
+                lifetime.Dispose();
             }
-            await UniTask.Delay(2500, ignoreTimeScale: true);
-            Close();
-            await closed;
         }
 
-        internal void Dismiss() { Close(); }
+        internal void Dismiss() {
+            if (!finished) lifetime.Cancel();
+            Close();
+        }
 
         protected override VisualElement Draw() {
             var fill = Look.IsDark ? (Color) new Color32(0x20, 0x21, 0x24, 255) : Color.white;
