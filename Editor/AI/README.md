@@ -64,3 +64,5 @@ scope filtering using an in-memory backend. It performs no project/vendor writes
 and restores the registry. Run this fixture serially in an isolated Editor test
 host; it shares Core's global registry. Native Undo/import acceptance is a separate
 Unity integration gate. Do not copy the packet's offline substitutes into Unity.
+
+Simulation action `auth.simulation.set` accepts optional `accounts`, `signedIn`, and `nextConnection` with operation `Set` (the default). It changes the device fixture with Undo. In Play mode, `Reset` ends the session, `Answer` requires an explicit `outcome` other than `NoCallback`, and `Replay` repeats the last account event. These operations do not accept device fields. The preview/apply flow uses Core's exact-plan and mutation guards. Player sign-in choices come from the stand-in; injected native failures remain in `nextConnection`.

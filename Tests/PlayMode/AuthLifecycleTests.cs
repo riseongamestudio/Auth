@@ -10,16 +10,14 @@ using RiseOn.Bootstrap;
 using RiseOn.Bootstrap.Testing;
 using RiseOn.Core;
 using UnityEngine;
-using UnityEngine.UIElements;
 using UnityEngine.TestTools;
 
 namespace RiseOn.Auth.Tests {
     internal sealed class AuthLifecycleTests {
         private Func<IAuthPlatform> factory;
-        private Action started;
         private Action<AuthState> subscription;
-        [SetUp] public void Setup() { AuthThread.Capture(); AuthSdk.Shutdown(); factory = AuthSdk.editorPlatform; started = AuthSdk.editorStarted; AuthSdk.editorStarted = null; }
-        [TearDown] public void Cleanup() { AuthSdk.StateChanged -= subscription; AuthSdk.Shutdown(); AuthSdk.editorPlatform = factory; AuthSdk.editorStarted = started; }
+        [SetUp] public void Setup() { AuthThread.Capture(); AuthSdk.Shutdown(); factory = AuthSdk.editorPlatform; }
+        [TearDown] public void Cleanup() { AuthSdk.StateChanged -= subscription; AuthSdk.Shutdown(); AuthSdk.editorPlatform = factory; }
         [UnityTest] public IEnumerator BootDegradesThenExplicitRetrySignsInAndRestartInvalidatesOldPlayer() {
             var fake = new Fake(); AuthSdk.editorPlatform = () => fake;
             var seen = new List<AuthStatus>();
@@ -79,7 +77,7 @@ namespace RiseOn.Auth.Tests {
         }
 
 #if UNITY_EDITOR
-        [UnityTest] public IEnumerator RealEditorSimulationCreatesToolkitOverlayAndClosesItsResources() {
+        [UnityTest] public IEnumerator RealEditorSimulationFollowsDeviceAndEndsItsSession() {
             var settings = RiseOn.Auth.Editor.AuthSimulationSettings.instance;
             var before = UnityEditor.EditorJsonUtility.ToJson(settings);
             try {
@@ -96,14 +94,10 @@ namespace RiseOn.Auth.Tests {
                         var asked = AuthSdk.SignInAsync().AsTask(); while (!asked.IsCompleted) yield return null;
                         Assert.That(AuthSdk.State.Self.Id, Is.EqualTo(settings.accounts[0].id));
                     }
-                    var overlay = GameObject.Find("Social simulation dock (Editor only)");
-                    Assert.That(overlay, Is.Not.Null); Assert.That(overlay.GetComponent<UnityEngine.UIElements.UIDocument>(), Is.Not.Null);
                     var generation = AuthSdk.State.Generation;
-                    RiseOn.Auth.Editor.AuthSimulation.Current.Switch(); Assert.That(AuthSdk.State.Generation, Is.GreaterThan(generation));
+                    settings.SignIn(settings.accounts[(settings.accounts.IndexOf(settings.SignedIn) + 1) % settings.accounts.Count]); Assert.That(AuthSdk.State.Generation, Is.GreaterThan(generation));
                     settings.SignOut(); Assert.That(AuthSdk.State.Status, Is.EqualTo(AuthStatus.LocalOnly));
                     AuthSdk.Shutdown(); yield return new WaitForSecondsRealtime(.3f);
-                    var remaining = GameObject.Find("Social simulation dock (Editor only)");
-                    Assert.That(remaining == null || !remaining.GetComponent<UIDocument>().rootVisualElement.Query<Button>().ToList().Exists(button => button.text is "Auth"), Is.True);
                 }
             } finally { UnityEditor.EditorJsonUtility.FromJsonOverwrite(before, settings); settings.Store(); }
         }
@@ -119,37 +113,6 @@ namespace RiseOn.Auth.Tests {
             }
             Assert.That(created, Is.EqualTo(1), "Retry must reuse the unsupported adapter without creating a native adapter.");
         }
-#if UNITY_EDITOR
-        [UnityTest] public IEnumerator RaisedDockSurvivesTabChangesNewEntriesAndSelectedTabDisposalUntilClosed() {
-            using var keeper = RiseOn.Auth.Editor.SocialSimulationDock.Open("Keeper test", 30000);
-            var first = RiseOn.Auth.Editor.SocialSimulationDock.Open("First test", 30001);
-            var second = RiseOn.Auth.Editor.SocialSimulationDock.Open("Second test", 30002);
-            RiseOn.Auth.Editor.SocialSimulationDock third = null;
-            try {
-                var document = GameObject.Find("Social simulation dock (Editor only)").GetComponent<UIDocument>();
-                Assert.That(document.panelSettings.sortingOrder, Is.EqualTo(30002));
-                var button = document.rootVisualElement.Query<Button>().ToList().Find(value => value.text is "Bring controls forward");
-                using (var click = NavigationSubmitEvent.GetPooled()) { click.target = button; button.SendEvent(click); }
-                Assert.That(document.panelSettings.sortingOrder, Is.EqualTo(32767));
-                first.Activate(); Assert.That(document.panelSettings.sortingOrder, Is.EqualTo(32767));
-                Assert.That(first.Root.style.display.value, Is.EqualTo(DisplayStyle.Flex));
-                Assert.That(second.Root.style.display.value, Is.EqualTo(DisplayStyle.None));
-                third = RiseOn.Auth.Editor.SocialSimulationDock.Open("Third test", 30003);
-                Assert.That(document.panelSettings.sortingOrder, Is.EqualTo(32767));
-                third.Dispose(); third = null;
-                Assert.That(document.panelSettings.sortingOrder, Is.EqualTo(32767));
-            } finally { third?.Dispose(); second.Dispose(); first.Dispose(); }
-            var kept = GameObject.Find("Social simulation dock (Editor only)").GetComponent<UIDocument>();
-            Assert.That(keeper.Root.panel, Is.Not.Null);
-            keeper.Activate(); Assert.That(keeper.Root.style.display.value, Is.EqualTo(DisplayStyle.Flex));
-            Assert.That(kept.panelSettings.sortingOrder, Is.EqualTo(32767));
-            Assert.That(first.Root.parent, Is.Null); Assert.That(second.Root.parent, Is.Null);
-            using (var reopened = RiseOn.Auth.Editor.SocialSimulationDock.Open("Reopened test", 30004)) {
-                Assert.That(GameObject.Find("Social simulation dock (Editor only)").GetComponent<UIDocument>().panelSettings.sortingOrder, Is.EqualTo(32767), "The owned keeper keeps the raised dock alive while another tab is reopened.");
-            }
-            yield return null;
-        }
-#endif
         private sealed class Fake : IAuthPlatform {
             private NativeState native = new(); private Action<NativeState> pending;
             internal int connects;

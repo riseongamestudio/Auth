@@ -2,12 +2,15 @@
 using Cysharp.Threading.Tasks;
 using RiseOn.Core;
 using UnityEditor;
+using UnityEngine;
 
 namespace RiseOn.Auth.Editor {
     internal sealed class SimulationPlatform : IAuthPlatform {
         private readonly AuthScenario scenario;
         private Action<NativeState> pending;
         private NativeState native = new();
+        internal Func<UniTask<SimulatedAccount>> choose;
+        private AuthSignInStandIn screen;
         private bool answered;
         private bool disposed;
 
@@ -30,16 +33,37 @@ namespace RiseOn.Auth.Editor {
             Manual  = manual;
             pending = completed;
             if (scenario is AuthScenario.NoCallback) return;
-            EditorApplication.delayCall += () => {
+            if (Application.isBatchMode) Finish();
+            else EditorApplication.delayCall += Finish;
+
+            void Finish() {
                 if (disposed || pending == null) return;
-                // Only a sign-in that the player asked for signs somebody in.
                 if (scenario is AuthScenario.Success && !manual && Device.SignedIn == null) Answer(SignedOut());
+                else if (scenario is AuthScenario.Success && manual && Device.SignedIn == null && (choose != null || !Application.isBatchMode)) SignIn().Forget();
                 else Complete(scenario);
-            };
+            }
         }
+
+        private async UniTaskVoid SignIn() {
+            SimulatedAccount selected;
+            if (choose != null) selected = await choose();
+            else {
+                screen = new AuthSignInStandIn();
+                selected = await screen.ChooseAsync();
+                screen = null;
+            }
+            if (disposed || pending == null) return;
+            if (selected == null) { Complete(AuthScenario.Canceled); return; }
+            if (!Device.accounts.Contains(selected)) { Complete(AuthScenario.Canceled); return; }
+            Device.SignIn(selected);
+            Answer(OnDevice());
+        }
+
+        internal bool IsWaiting => pending != null;
 
         internal void Complete(AuthScenario outcome) {
             if (disposed || pending == null) return;
+            screen?.Cancel();
             if (outcome is AuthScenario.Success && Device.SignedIn == null && Device.accounts.Count > 0) Device.SignIn(Device.accounts[0]);
             Answer(outcome switch {
                 AuthScenario.Success            => OnDevice(),
@@ -53,17 +77,11 @@ namespace RiseOn.Auth.Editor {
 
         /// <summary>Tells the game when the account on the device is no longer the one it knows.</summary>
         internal void Follow() {
-            if (disposed || !answered) return;
+            if (disposed || !answered || pending != null) return;
             var now = OnDevice();
             if (now.id == native.id && now.name == native.name) return;
             native = now;
             Changed?.Invoke(native);
-        }
-
-        /// <summary>Signs in with the next account of the device.</summary>
-        internal void Switch() {
-            var accounts = Device.accounts;
-            if (accounts.Count > 0) Device.SignIn(accounts[(accounts.IndexOf(Device.SignedIn) + 1) % accounts.Count]);
         }
 
         internal void Duplicate() { Changed?.Invoke(native); }
@@ -73,6 +91,7 @@ namespace RiseOn.Auth.Editor {
 
         public void Dispose() {
             disposed = true;
+            screen?.Cancel();
             pending  = null;
             Changed  = null;
         }

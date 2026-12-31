@@ -25,8 +25,6 @@ namespace RiseOn.Auth {
         internal static Func<IAuthPlatform> gameKitPlatform;
         /// <summary>The Editor's stand-in of the system's account settings. False when the simulated device would not show them.</summary>
         internal static Func<UniTask<bool>> editorAccountScreen;
-        internal static Action editorStarted;
-        internal static Action editorStopped;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset() {
             session = null; host = null; StateChanged = null; notSetUpReported = false; initial = AuthState.Initial(NextGeneration());
@@ -63,7 +61,6 @@ namespace RiseOn.Auth {
             if (session == null) {
                 var created = Adopt(new AuthSession(CreatePlatform(), generation));
                 var owner = new GameObject("RiseOn Auth"); UnityEngine.Object.DontDestroyOnLoad(owner); host = owner.AddComponent<AuthHost>();
-                if (Application.isEditor) editorStarted?.Invoke();
                 if (!ReferenceEquals(session, created)) return Result<AuthState, AuthCode>.Failure(AuthCode.StaleSession, new ResultError("Connect", "This session ended during startup. Retry."));
             }
             return await AuthThread.Wait(session.Connect(manual), token);
@@ -134,7 +131,6 @@ namespace RiseOn.Auth {
         internal static void Resume() { if (session != null) _ = session.RefreshAsync(); }
         internal static void Destroyed(AuthHost owner) { if (host == owner) Shutdown(); }
         internal static void Shutdown() {
-            if (Application.isEditor) editorStopped?.Invoke();
             var stopped = session; session = null;
             var owner = host; host = null;
             var reset = initial = AuthState.Initial(NextGeneration());

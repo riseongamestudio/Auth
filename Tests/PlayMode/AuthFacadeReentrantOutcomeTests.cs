@@ -9,15 +9,15 @@ using RiseOn.Core;
 namespace RiseOn.Auth.Tests {
     internal sealed class AuthFacadeReentrantOutcomeTests {
         private Func<IAuthPlatform> factory;
-        private Action started, stopped;
+
         private Action<AuthState> subscription;
         [SetUp] public void Setup() {
             Assert.That(SynchronizationContext.Current?.GetType().FullName, Is.EqualTo("UnityEngine.UnitySynchronizationContext"));
-            AuthThread.Capture(); factory = AuthSdk.editorPlatform; started = AuthSdk.editorStarted; stopped = AuthSdk.editorStopped;
-            AuthSdk.editorStarted = null; AuthSdk.editorStopped = null; AuthSdk.Shutdown();
+            AuthThread.Capture(); factory = AuthSdk.editorPlatform;
+            AuthSdk.Shutdown();
         }
         [TearDown] public void Cleanup() {
-            AuthSdk.StateChanged -= subscription; AuthSdk.Shutdown(); AuthSdk.editorPlatform = factory; AuthSdk.editorStarted = started; AuthSdk.editorStopped = stopped;
+            AuthSdk.StateChanged -= subscription; AuthSdk.Shutdown(); AuthSdk.editorPlatform = factory;
         }
         [Test] public void FacadeRejectsReentrantRetirement(
             [Values(false, true)] bool boot, [Values(false, true)] bool changed,

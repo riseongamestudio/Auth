@@ -77,11 +77,15 @@ namespace RiseOn.Auth.Editor {
                     var fixture = AuthSimulationSettings.instance;
                     DrawAccounts(fixture);
                     ChoiceFieldUtility.Enum(new GUIContent("Next connection"), fixture.scenario, value => fixture.Change("Change Auth simulation", () => fixture.scenario = value));
-                    EditorGUI.BeginChangeCheck();
-                    var order = EditorGUILayout.IntField(new GUIContent("Overlay order", "Native simulation range: 30000–32767."), fixture.sortingOrder);
-                    if (EditorGUI.EndChangeCheck()) fixture.Change("Change Auth simulation", () => fixture.sortingOrder = Mathf.Clamp(order, AuthSimulationSettings.MinOrder, AuthSimulationSettings.MaxOrder));
-                    EditorGUILayout.HelpBox("The simulated device is Android or iOS, as the active build target is. A running game notices a change of account at once; Next connection and Overlay order apply to the next session.", MessageType.Info);
-                    if (EditorApplication.isPlaying && GUILayout.Button("Reset simulated session")) AuthSimulation.Reset();
+                    EditorGUILayout.HelpBox("The simulated device follows the active build target. Account changes reach a running game at once. Next connection applies to the next session.", MessageType.Info);
+                    if (EditorApplication.isPlaying) {
+                        if (GUILayout.Button("Reset simulated session")) AuthSimulation.Reset();
+                        using (new EditorGUI.DisabledScope(AuthSimulation.Current?.IsWaiting is not true)) {
+                            if (GUILayout.Button("Answer waiting sign-in")) AuthSimulation.Current.Complete(AuthScenario.Success);
+                            if (GUILayout.Button("Cancel waiting sign-in")) AuthSimulation.Current.Complete(AuthScenario.Canceled);
+                        }
+                        if (GUILayout.Button("Replay last account event")) AuthSimulation.Current?.Duplicate();
+                    }
                 }
             }
 

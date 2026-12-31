@@ -1,5 +1,11 @@
 # Changelog
 
+## [12.0.0] - 2026-12-31
+
+- Manual sign-in on a signed-out simulated device waits for the player to choose an account, add one, or cancel in a Play Games or Game Center stand-in. Automatic sign-in stays silent, and batch mode keeps immediate results.
+- Developer controls now live on the Auth settings page and in Debug. Settings and `auth.simulation.set` can answer a waiting sign-in, replay the last account event, and reset the session.
+- **Breaking:** the internal shared simulation panel, its theme, the Editor lifecycle hooks, and the former layer simulation input have been removed. Update Friend and Leaderboard together with Auth; custom editor consumers must use Platform stand-ins for player screens or their own settings page for developer controls. No runtime game API changes are required.
+
 ## [11.0.2] - 2026-12-28
 
 - Editor only: the simulated device and account moved from `Library` to `UserSettings/RiseOn`, so deleting `Library` no longer loses it. It starts over once.
@@ -186,10 +192,8 @@ Upgrade from 1.0.0 using the public-result renames below.
 
 - AuthActions supplies action names for buttons, dialogs, Undo, and instructions. Contract checks cover source and documentation across the pack.
 - Contract checks cover current documentation, including every changelog's Unreleased section. Released entries retain their historical action names. Mutation and LF/CRLF boundary fixtures verify that scope.
-- Bring controls forward keeps the dock at order 32767 while switching tabs, opening controls, or closing the selected tab; the raised state ends only when the dock closes.
 - IL2CPP/iOS preserves GameKit adapter registration when a scene calls only AuthSdk; native startup runs through Boot.
 - Rename `Result<T>` to `AuthResult<T>`. Read Succeeded, Value, Error, VendorDomain, and VendorCode; the three social namespaces can be imported together without aliases.
-- Simulation uses tabs in a shared dock, scrolling controls, Bring controls forward, and per-pack Overlay order.
 - Startup uses BootStep; APIs called before startup return explicit errors. Desktop/WebGL returns Unsupported, Boot returns NotApplicable, and no native SDK is called.
 - Dependencies are Bootstrapper 3.0.0, Debug 3.0.0, and Utils 5.1.1.
 - ROAU001 covers sessions and ROAU002 covers managed players, allowing separate pragmas/severities. ConnectAsync retries only after AuthSdk.Boot.

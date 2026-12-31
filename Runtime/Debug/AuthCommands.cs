@@ -14,5 +14,10 @@ namespace RiseOn.Auth {
             var result = await AuthSdk.SignInAsync();
             return result.IsSuccess ? DebugResult.Success(result.Value.Status.ToString()) : DebugResult.Failed(result.ToString());
         }
+        [DebugAction("Sign out")]
+        private static async Task<DebugResult> SignOut() {
+            var result = await AuthSdk.SignOutAsync();
+            return result.IsSuccess ? DebugResult.Success(result.Value.Status.ToString()) : DebugResult.Failed(result.ToString());
+        }
     }
 }

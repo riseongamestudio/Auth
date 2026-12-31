@@ -57,7 +57,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.auth": "11.0.2"
+    "com.riseon.auth": "12.0.0"
   }
 }
 ```
@@ -85,7 +85,7 @@ The settings page shows **Not set up** as information with the setup button; par
 
 Every call returns a `RiseOn.Core.Result<T, AuthCode>`: check `IsSuccess`, then read `Value`, or `Code` and `Error` (`Operation`, `Message`, `VendorDomain`, `VendorCode`, `Exception`) on failure. Reading `Value` of a failed result throws. Awaitable calls return `UniTask`; canceling the token throws `OperationCanceledException`, while a player closing a platform dialog returns `AuthCode.Canceled`.
 
-Editor simulation shares one UI Toolkit dock across Auth, Friend, and Leaderboard. Only the selected tab accepts control input. **Bring controls forward** raises the dock to order 32767; each pack's Overlay order applies when its tab is selected again. The dock scrolls in narrow windows. **Hide simulation controls** in Auth/Friend and **Close simulated native UI** in Leaderboard close that pack's controls.
+In Play mode, platform stand-ins show only screens a player would see on the active Android or iOS target, in the Editor's light or dark theme. Developer controls are on the pack's settings page and in Debug.
 
 Startup runs through `AuthSdk.Boot` before dependent steps. A `SignInAsync` or `ValidateSessionAsync` call made earlier waits for Boot and then runs; if Boot fails or the platform is unsupported it returns that code. Desktop/WebGL builds pass the platform validator and return Unsupported; Boot returns NotApplicable with a reason, and each pack reports the unsupported platform once during initialization.
 
@@ -137,10 +137,9 @@ In Play mode the Editor plays the player's device: Android or iOS, as the active
 |---|---|
 | Signed in | The account in use, or Nobody. A running game notices a change at once, as after a change in the device's settings |
 | Accounts | The accounts on the device. Rename, remove or add one; removing the account in use signs it out |
-| Next connection | How the next sign-in ends |
-| Overlay order | The order of the simulation controls in the Game view |
+| Next connection | The simulated result of the next connection; native failures remain developer choices |
 
-While nobody is signed in, the automatic sign-in at startup fails, and `SignInAsync` signs in with the first account. The stand-ins of `SwitchAccountAsync` change the same accounts. The CLI has all of this in `auth.simulation.set`:
+While nobody is signed in, automatic sign-in at startup shows nothing and fails. A manual `SignInAsync` opens a Play Games or Game Center sign-in sheet. The player chooses an account or cancels; an empty device offers adding an account. An already signed-in device needs no sheet. Batch mode keeps the immediate configured result. The stand-ins of `SwitchAccountAsync` change the same accounts. The CLI has all of this in `auth.simulation.set`:
 
 ```json
 {"accounts":["Simulated player","Second player"],"signedIn":"Second player","nextConnection":"Success"}
@@ -148,9 +147,9 @@ While nobody is signed in, the automatic sign-in at startup fails, and `SignInAs
 
 Fields left out stay as they are, an empty `signedIn` signs out, and `{}` reports the current values.
 
-The controls in the Game view complete pending callbacks, switch or sign out the account, and send duplicate events. Reset is Editor-only and ends the old session.
+In Play mode, the settings page offers **Reset simulated session**, **Answer waiting sign-in**, **Cancel waiting sign-in**, and **Replay last account event**. CLI inputs use the same `auth.simulation.set` action: `{"operation":"Reset"}`, `{"operation":"Answer","outcome":"Success"}`, `{"operation":"Answer","outcome":"Canceled"}`, or `{"operation":"Replay"}`. Device fields use the default `Set` operation. Reset ends the old session.
 
-Debug's **Show session status** displays status/native errors; **Connect** requests an intentional retry. Debug does not print full identities, photo URLs, or credentials. Resolve ROAU001 through AuthSdk and ROAU002 through AuthPlayer. Native adapter guards may use a local, justified pragma for the relevant diagnostic. The analyzer requires an Auth reference, resolves real symbols/assemblies rather than lookalike names, and leaves unrelated GameKit service APIs alone.
+Debug's **Show session status** displays status/native errors; **Connect** requests an intentional retry; **Sign out** calls `SignOutAsync`. Debug does not print full identities, photo URLs, or credentials. Resolve ROAU001 through AuthSdk and ROAU002 through AuthPlayer. Native adapter guards may use a local, justified pragma for the relevant diagnostic. The analyzer requires an Auth reference, resolves real symbols/assemblies rather than lookalike names, and leaves unrelated GameKit service APIs alone.
 
 Editor validators in Achievement.Cloud and Leaderboard read `AuthBuild.AllowsNotSetUp` and `AuthBuild.IsGooglePlayGamesNotSetUp` from `RiseOn.Auth.Editor`, keeping one shared decision.
 

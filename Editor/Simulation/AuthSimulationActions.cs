@@ -7,6 +7,8 @@ using UnityEditor;
 using UnityEngine;
 
 namespace RiseOn.Auth.Editor {
+    internal enum AuthSimulationOperation { Set, Reset, Answer, Replay }
+
     /// <summary>Fields left out stay as they are.</summary>
     [Serializable]
     internal sealed class AuthSimulationInput {
@@ -15,7 +17,8 @@ namespace RiseOn.Auth.Editor {
         /// <summary>The name of the account in use, or an empty string for nobody.</summary>
         public string signedIn;
         public AuthScenario? nextConnection;
-        public int? overlayOrder;
+        public AuthSimulationOperation operation;
+        public AuthScenario? outcome;
     }
 
     /// <summary>The Editor simulation of the settings page, for the CLI.</summary>
@@ -24,7 +27,7 @@ namespace RiseOn.Auth.Editor {
 
         public ActionDescriptor Descriptor { get; } = new() {
             id = Id, kind = ActionKind.Mutation, headless = true, undo = true,
-            description = "Set the accounts of the simulated device, who is signed in, and how the next connection ends. An empty input reports the current values",
+            description = "Set simulated accounts and nextConnection, or use operation Reset, Answer with outcome, or Replay in Play mode",
             sideEffects = "Changes only this user's Editor simulation. A running game notices a change of account at once"
         };
 
@@ -41,14 +44,27 @@ namespace RiseOn.Auth.Editor {
         }
 
         public ActionResult Apply(ActionPlan plan, string expectedRevision) {
+            IssueService.RequireMutation();
             if (plan == null || plan.actionId != Id || plan.revision != expectedRevision || plan.revision != Revision.Current()) return new ActionResult { status = "stalePlan", errorCode = "stalePlan" };
             var input  = Parse(plan.inputJson);
+            if (input.operation is not AuthSimulationOperation.Set) {
+                if (!Application.isPlaying) return new ActionResult { status = "unsupportedMode", errorCode = "unsupportedMode", message = "This operation requires Play mode." };
+                switch (input.operation) {
+                    case AuthSimulationOperation.Reset: AuthSimulation.Reset(); break;
+                    case AuthSimulationOperation.Answer:
+                        if (AuthSimulation.Current?.IsWaiting is not true) return new ActionResult { status = "noOp" };
+                        AuthSimulation.Current.Complete(input.outcome.Value); break;
+                    case AuthSimulationOperation.Replay:
+                        if (AuthSimulation.Current == null) return new ActionResult { status = "noOp" };
+                        AuthSimulation.Current.Duplicate(); break;
+                }
+                return new ActionResult { status = "applied", changed = true };
+            }
             var before = Describe();
             Device.Change("Change Auth simulation", () => {
                 if (input.accounts != null) Device.accounts = Accounts(input.accounts);
                 if (input.signedIn != null) Device.signedIn = Device.accounts.Find(account => account.name == input.signedIn)?.id ?? "";
                 if (input.nextConnection is { } scenario) Device.scenario = scenario;
-                if (input.overlayOrder is { } order) Device.sortingOrder = order;
             });
             var changed = Describe() != before;
             return new ActionResult { status = changed ? "applied" : "noOp", changed = changed, undo = changed, message = Describe() };
@@ -59,7 +75,9 @@ namespace RiseOn.Auth.Editor {
             var names = input.accounts ?? Device.accounts.Select(account => account.name).ToArray();
             if (input.accounts != null && (names.Any(string.IsNullOrWhiteSpace) || names.Distinct().Count() != names.Length)) throw new ArgumentException("accounts must be different names.");
             if (!string.IsNullOrEmpty(input.signedIn) && !names.Contains(input.signedIn)) throw new ArgumentException("signedIn must be one of the accounts: " + string.Join(", ", names) + ". Use an empty string for nobody.");
-            if (input.overlayOrder is < AuthSimulationSettings.MinOrder or > AuthSimulationSettings.MaxOrder) throw new ArgumentException($"overlayOrder must be from {AuthSimulationSettings.MinOrder} to {AuthSimulationSettings.MaxOrder}.");
+            if (input.operation is AuthSimulationOperation.Answer && (input.outcome == null || input.outcome is AuthScenario.NoCallback)) throw new ArgumentException("Answer requires an outcome other than NoCallback.");
+            if (input.operation is not AuthSimulationOperation.Set && (input.accounts != null || input.signedIn != null || input.nextConnection != null)) throw new ArgumentException("Device fields require operation Set.");
+            if (input.operation is not AuthSimulationOperation.Answer && input.outcome != null) throw new ArgumentException("outcome requires operation Answer.");
             return input;
         }
 
@@ -71,7 +89,7 @@ namespace RiseOn.Auth.Editor {
         }).ToList();
 
         private static string Describe() => JsonConvert.SerializeObject(new {
-            platform = AuthSimulation.Platform.ToString(), accounts = Device.accounts.Select(account => account.name), signedIn = Device.SignedIn?.name ?? "", nextConnection = Device.scenario.ToString(), overlayOrder = Device.sortingOrder
+            platform = AuthSimulation.Platform.ToString(), accounts = Device.accounts.Select(account => account.name), signedIn = Device.SignedIn?.name ?? "", nextConnection = Device.scenario.ToString()
         });
     }
 }

@@ -19,13 +19,10 @@ namespace RiseOn.Auth.Editor {
     /// <summary>The simulated device: its accounts, and who is signed in. The settings page, the stand-ins and the CLI all change it here, and a running game notices at once.</summary>
     [FilePath("UserSettings/RiseOn/AuthSimulation/Settings.asset", FilePathAttribute.Location.ProjectFolder)]
     internal sealed class AuthSimulationSettings : ScriptableSingleton<AuthSimulationSettings> {
-        internal const int MinOrder = 30000, MaxOrder = 32767;
-
         [SerializeField] internal List<SimulatedAccount> accounts = new() { new("simulation-self", "Simulated player"), new("simulation-other", "Other simulated player") };
         // Empty when nobody is signed in.
         [SerializeField] internal string signedIn = "simulation-self";
         [SerializeField] internal AuthScenario scenario = AuthScenario.Success;
-        [SerializeField] internal int sortingOrder = MinOrder;
 
         /// <summary>Null when nobody is signed in.</summary>
         internal SimulatedAccount SignedIn => accounts.Find(account => account.id == signedIn);

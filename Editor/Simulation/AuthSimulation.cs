@@ -1,7 +1,4 @@
-﻿using System;
-using System.IO;
-using System.Threading.Tasks;
-using Cysharp.Threading.Tasks;
+﻿using Cysharp.Threading.Tasks;
 using UnityEditor;
 using UnityEngine;
 
@@ -33,9 +30,7 @@ namespace RiseOn.Auth.Editor {
 
         internal static void Install() {
             AuthSdk.editorPlatform = () => Current = new SimulationPlatform(Platform, AuthSimulationSettings.instance.scenario);
-            AuthSdk.editorStarted = AuthSimulationOverlay.Show;
             AuthSdk.editorAccountScreen = OpenAccountScreen;
-            AuthSdk.editorStopped = AuthSimulationOverlay.Close;
         }
 
         // False on Android without an account, where Google's screen closes at once and the player gets the web page.
@@ -48,7 +43,7 @@ namespace RiseOn.Auth.Editor {
             return true;
         }
 
-        private static void Stop() { AuthSdk.Shutdown(); AuthSimulationOverlay.Stop(); Current = null; }
+        private static void Stop() { AuthSdk.Shutdown(); Current = null; }
         internal static void Reset() {
             AuthSdk.Shutdown();
             SignInChoice.Last = null;
