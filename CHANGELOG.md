@@ -192,8 +192,10 @@ Upgrade from 1.0.0 using the public-result renames below.
 
 - AuthActions supplies action names for buttons, dialogs, Undo, and instructions. Contract checks cover source and documentation across the pack.
 - Contract checks cover current documentation, including every changelog's Unreleased section. Released entries retain their historical action names. Mutation and LF/CRLF boundary fixtures verify that scope.
+- Bring controls forward keeps the dock at order 32767 while switching tabs, opening controls, or closing the selected tab; the raised state ends only when the dock closes.
 - IL2CPP/iOS preserves GameKit adapter registration when a scene calls only AuthSdk; native startup runs through Boot.
 - Rename `Result<T>` to `AuthResult<T>`. Read Succeeded, Value, Error, VendorDomain, and VendorCode; the three social namespaces can be imported together without aliases.
+- Simulation uses tabs in a shared dock, scrolling controls, Bring controls forward, and per-pack Overlay order.
 - Startup uses BootStep; APIs called before startup return explicit errors. Desktop/WebGL returns Unsupported, Boot returns NotApplicable, and no native SDK is called.
 - Dependencies are Bootstrapper 3.0.0, Debug 3.0.0, and Utils 5.1.1.
 - ROAU001 covers sessions and ROAU002 covers managed players, allowing separate pragmas/severities. ConnectAsync retries only after AuthSdk.Boot.
