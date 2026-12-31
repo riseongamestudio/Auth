@@ -4,6 +4,7 @@ Open **RiseOn > Auth** or **Edit > Project Settings > RiseOn > Auth**. **Open Bo
 
 Not set up is informational until an explicit build request is evaluated. Tester/Marketing can continue without registration; Final remains strict. Keep the Google-generated default manifest. Google profile creation reads SUPPRESS_GAME_PROFILE_CREATION: absent/false is Google default and true is Defer. Existing true stays intact on refresh. Use Google profile creation default removes the override; Defer Google profile creation writes true. Both explicit changes preserve unrelated XML, support Undo/redo, and reject stale snapshots. A choice captured before navigation or refresh is rejected. No manifest reads occur during repaint. Automatic sign-in, welcome UI, and platform history can still appear. Malformed or partial vendor setup must be fixed through its owning tool.
 
-Editor scenarios cover success, cancellation, InternalError, no callback, native busy, and configuration errors. Overlay controls handle pending callbacks, account changes/loss, and duplicate events. Fixtures stay in Library and never enter builds; simulation does not prove console/account/native availability.
+Editor scenarios cover success, cancellation, InternalError, no callback, native busy, and configuration errors. The settings page handles pending callbacks, account changes/loss, and duplicate events. Fixtures stay in UserSettings/RiseOn and never enter builds; simulation does not prove console/account/native availability.
 
 See the [main README](../README.md).
+Successful sign-in shows a top greeting based on the captured Play Games animation and Game Center banner. It uses the simulated player name and avatar initial. Account selection and sign-in results are unchanged.

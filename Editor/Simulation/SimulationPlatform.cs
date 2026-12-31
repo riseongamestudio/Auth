@@ -11,6 +11,7 @@ namespace RiseOn.Auth.Editor {
         private NativeState native = new();
         internal Func<UniTask<SimulatedAccount>> choose;
         private AuthSignInStandIn screen;
+        private AuthGreetingStandIn greeting;
         private bool answered;
         private bool disposed;
 
@@ -92,6 +93,7 @@ namespace RiseOn.Auth.Editor {
         public void Dispose() {
             disposed = true;
             screen?.Cancel();
+            greeting?.Dismiss();
             pending  = null;
             Changed  = null;
         }
@@ -102,6 +104,11 @@ namespace RiseOn.Auth.Editor {
             var callback = pending;
             pending = null;
             callback(native);
+            if (!disposed && !Application.isBatchMode && native.id != null) {
+                greeting?.Dismiss();
+                greeting = new AuthGreetingStandIn(native.name);
+                greeting.PresentAsync().Forget();
+            }
         }
 
         private NativeState OnDevice() => Device.SignedIn is { } account ? new(account.id, account.name) : SignedOut();
