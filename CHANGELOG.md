@@ -2,6 +2,8 @@
 
 ## [12.0.0] - 2026-12-31
 
+- Keep the captured Android account and greeting typography consistent in light and dark themes and hide idle account-list scroll bars.
+
 - Editor: redraw the Android Profile overview from the device capture, with the simulated player and account menu. Account decisions remain unchanged.
 
 - Manual sign-in on a signed-out simulated device waits for the player to choose an account, add one, or cancel in a Play Games or Game Center stand-in. Automatic sign-in never asks for an account, and batch mode keeps immediate results. Successful automatic and manual sign-in show the platform greeting at the top, based on device captures.

@@ -13,6 +13,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace RiseOn.Auth.Tests {
+    [PrebuildSetup("RiseOn.Bootstrap.Testing.BootTestSetup")]
     internal sealed class AuthLifecycleTests {
         private Func<IAuthPlatform> factory;
         private Action<AuthState> subscription;

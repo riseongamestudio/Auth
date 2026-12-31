@@ -49,10 +49,11 @@ namespace RiseOn.Auth.Editor {
             var fill = Look.IsDark ? (Color) new Color32(0x20, 0x21, 0x24, 255) : Color.white;
             var ink = Look.IsDark ? Color.white : (Color) new Color32(0x20, 0x21, 0x24, 255);
             if (Look.IsIOS) {
-                fill = new Color(0, 0, 0, .44f);
+                fill = PlatformLook.Clear(0, .44f, .5f);
                 ink = Color.white;
             }
             var content = Row();
+            if (!Look.IsIOS) GoogleTypeface(content);
             content.style.height = Look.IsIOS ? 38 : 56;
             content.style.backgroundColor = fill;
             Round(content, Look.IsIOS ? 10 : 28, Look.IsIOS ? 10 : 28);
@@ -66,6 +67,7 @@ namespace RiseOn.Auth.Editor {
             var words = Look.IsIOS
                 ? Column(Text("Signed in as " + player, 14, ink, true))
                 : Column(Text("Hi, " + player + "!", 17, ink), Text("Level 1", 17, ink));
+            if (!Look.IsIOS) GoogleTypeface(words[0], true);
             words.style.marginLeft = 10;
             words.style.flexShrink = 1;
             content.Add(words);
@@ -80,7 +82,7 @@ namespace RiseOn.Auth.Editor {
             avatar.style.flexShrink = 0;
             avatar.style.marginLeft = avatar.style.marginRight = avatar.style.marginTop = avatar.style.marginBottom = 0;
             avatar.style.paddingLeft = avatar.style.paddingRight = avatar.style.paddingTop = avatar.style.paddingBottom = 0;
-            avatar.style.backgroundColor = new Color32(0x78, 0xE6, 0x92, 255);
+            avatar.style.backgroundColor = (Color) new Color32(0x78, 0xE6, 0x92, 255);
             avatar.style.color = Color.white;
             avatar.style.fontSize = size * .46f;
             avatar.style.unityTextAlign = TextAnchor.MiddleCenter;
@@ -95,14 +97,14 @@ namespace RiseOn.Auth.Editor {
             generateVisualContent += context => {
                 var p = context.painter2D;
                 var s = contentRect.width / 32;
-                p.fillColor = new Color32(0x00, 0xE6, 0xA0, 255);
+                p.fillColor = (Color) new Color32(0x00, 0xE6, 0xA0, 255);
                 p.BeginPath();
                 p.MoveTo(new Vector2(5, 2) * s);
                 p.LineTo(new Vector2(29, 16) * s);
                 p.LineTo(new Vector2(5, 30) * s);
                 p.ClosePath();
                 p.Fill();
-                p.fillColor = new Color32(0x1F, 0x1F, 0x1F, 255);
+                p.fillColor = (Color) new Color32(0x1F, 0x1F, 0x1F, 255);
                 foreach (var point in new[] { new Vector2(9, 12), new Vector2(9, 20), new Vector2(16, 16) }) {
                     p.BeginPath();
                     p.Arc(point * s, 3 * s, 0, 360);

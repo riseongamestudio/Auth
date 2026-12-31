@@ -23,22 +23,28 @@ namespace RiseOn.Auth.Editor {
             var bar = Row(IconButton(new StandInIcon(StandInIcon.Mark.Back, 20, Look.Ink), Back), Text(managing ? "Manage sign in" : "Profile overview", 15, Look.Ink));
             bar[1].style.marginLeft = 8;
             Pad(bar, 8, 2);
-            bar.style.backgroundColor = Look.IsDark ? new Color32(0x32, 0x33, 0x37, 255) : new Color32(0xF1, 0xF3, 0xF4, 255);
+            bar.style.backgroundColor = Look.IsDark ? (Color) new Color32(0x32, 0x33, 0x37, 255) : (Color) new Color32(0xF1, 0xF3, 0xF4, 255);
             var scroll = new ScrollView();
+            scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             scroll.style.flexGrow = 1;
             scroll.Add(managing ? Games() : Overview());
             var page = Column(bar, scroll);
+            GoogleTypeface(page);
             page.style.flexGrow = 1;
             return page;
         }
 
         private VisualElement Overview() {
-            var ink = Look.IsDark ? (Color) Color.white : new Color32(0x20, 0x21, 0x24, 255);
-            var muted = Look.IsDark ? new Color32(0xBD, 0xC1, 0xC6, 255) : new Color32(0x5F, 0x63, 0x68, 255);
+            var ink = Look.IsDark ? (Color) Color.white : (Color) new Color32(0x20, 0x21, 0x24, 255);
+            var muted = Look.IsDark ? (Color) new Color32(0xBD, 0xC1, 0xC6, 255) : (Color) new Color32(0x5F, 0x63, 0x68, 255);
             var account = Device.SignedIn;
-            var header = Button("", 0, Color.clear, Color.clear, 56, 0, () => Choose().Forget());
+            var header = Button("", 0, Color.clear, Color.clear, 58, 0, () => Choose().Forget());
             header.style.flexDirection = FlexDirection.Row;
+            header.style.alignItems = Align.Center;
             header.style.justifyContent = Justify.SpaceBetween;
+            header.style.unityFontStyleAndWeight = FontStyle.Normal;
+            header.style.letterSpacing = 0;
             Pad(header, 16, 0);
             header.Add(Text(account?.name ?? "Not signed in", 14, ink));
             var down = new StandInIcon(StandInIcon.Mark.Down, 18, muted);
@@ -51,18 +57,19 @@ namespace RiseOn.Auth.Editor {
             level.style.width = level.style.height = 32;
             level.style.bottom = -16;
             level.style.left = 32;
-            level.style.backgroundColor = new Color32(0x59, 0xD9, 0x81, 255);
+            level.style.backgroundColor = (Color) new Color32(0x59, 0xD9, 0x81, 255);
             level.style.unityTextAlign = TextAnchor.MiddleCenter;
             Round(level, 16, 16);
             Border(level, 2, Background);
             avatar.Add(level);
-            var name = Text(account?.name ?? "Not signed in", 24, ink, true);
+            var name = Text(account?.name ?? "Not signed in", 24, ink);
+            GoogleTypeface(name, true);
             name.style.unityTextAlign = TextAnchor.MiddleCenter;
             name.style.marginTop = 30;
             var counts = Row(Statistic("Games"), Statistic("Achievements"));
             counts.style.marginTop = 10;
             var profile = Column(header, Line(Look.IsDark ? Background : Look.Rule), avatar, name, counts);
-            profile.style.backgroundColor = Look.IsDark ? new Color32(0x2C, 0x2D, 0x31, 255) : new Color32(0xF1, 0xF3, 0xF4, 255);
+            profile.style.backgroundColor = Look.IsDark ? (Color) new Color32(0x2C, 0x2D, 0x31, 255) : (Color) new Color32(0xF1, 0xF3, 0xF4, 255);
             profile.style.marginLeft = profile.style.marginRight = 16;
             profile.style.marginTop = 16;
             profile.style.paddingBottom = 24;
@@ -73,6 +80,8 @@ namespace RiseOn.Auth.Editor {
             var entry = Button("", 0, Color.clear, Color.clear, 64, 0, () => Show(true));
             entry.style.alignItems = Align.FlexStart;
             entry.style.justifyContent = Justify.Center;
+            entry.style.unityFontStyleAndWeight = FontStyle.Normal;
+            entry.style.letterSpacing = 0;
             entry.Add(Text("Sign in account", 17, ink));
             entry.Add(Text("Default account for games", 14, muted));
             Pad(entry, 20, 8);
